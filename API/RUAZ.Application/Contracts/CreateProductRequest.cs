@@ -9,6 +9,5 @@ namespace RUAZ.Application.Contracts
         public decimal Price { get; set; }
         public int Stock { get; set; }
         public ProductsCategory Category { get; set; }
-        public byte[]? Image { get; set; }
     }
 }

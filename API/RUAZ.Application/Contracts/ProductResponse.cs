@@ -9,7 +9,7 @@ namespace RUAZ.Application.Contracts
         public string Description { get; set; } = string.Empty;
         public decimal Price { get; set; }
         public int Stock { get; set; }
-        public byte[] Image { get; set; } = [];
+        public string? ImageUrl { get; set; } = string.Empty;
         public Guid OwnerId { get; set; }
         public ProductsCategory Category { get; set; }
         public StatusProduct Status { get; set; }

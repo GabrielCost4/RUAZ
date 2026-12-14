@@ -13,7 +13,7 @@ namespace RUAZ.Domain.Entities
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public decimal Price { get; private set; }
-        public byte[] Image { get; set; } = [];
+        public string? ImageUrl { get; set; } = string.Empty;
         public Guid OwnerId { get; set; }
         public int Stock { get; private set; }
         public ProductsCategory Category { get; set; }

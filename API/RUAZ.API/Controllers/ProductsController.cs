@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RUAZ.API.Authorization;
+using RUAZ.API.Contracts;
 using RUAZ.Application.Contracts;
 using RUAZ.Application.ExceptionsAPI;
 using RUAZ.Application.Services;
@@ -32,7 +33,7 @@ namespace RUAZ.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ProductResponse>> Create(CreateProductRequest request)
+        public async Task<ActionResult<ProductResponse>> Create([FromForm] CreateProductFormRequest request)
         {
             var userId = GetCurrentUserId();
             var created = await productService.CreateAsync(request, userId);

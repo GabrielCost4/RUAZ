@@ -11,13 +11,10 @@ namespace RUAZ.Application.Services
         IProductRepository productRepository
     )
     {
-        public async Task<ProductResponse> CreateAsync(CreateProductRequest request, Guid ownerId)
+        public async Task<ProductResponse> CreateAsync(CreateProductRequest request, Guid ownerId, string? imageUrl = null)
         {
-            var product = request.Adapt<Product>();
-            product.Id = Guid.NewGuid();
-            product.Title = request.Title.Trim();
-            product.Description = request.Description?.Trim() ?? string.Empty;
-            product.Image = request.Image ?? [];
+            var product = request.Adapt<CreateProductRequest, Product>();
+            product.ImageUrl = imageUrl;
             product.OwnerId = ownerId;
             product.CreatedAt = DateTime.UtcNow;
             product.SetPrice(request.Price);
@@ -70,9 +67,9 @@ namespace RUAZ.Application.Services
             product.Title = request.Title.Trim();
             product.Description = request.Description?.Trim() ?? string.Empty;
             product.Category = request.Category;
-            if (request.Image is not null)
+            if (request.ImageUrl is not null)
             {
-                product.Image = request.Image;
+                product.ImageUrl = request.ImageUrl;
             }
             product.SetPrice(request.Price);
             product.SetStock(request.Stock);

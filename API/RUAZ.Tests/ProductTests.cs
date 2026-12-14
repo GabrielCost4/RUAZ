@@ -35,13 +35,14 @@ namespace RUAZ.Tests
                 Description = "  Edição limitada ",
                 Price = 299.90m,
                 Stock = 5,
-                Category = ProductsCategory.Streetwear,
-                Image = [1, 2, 3]
-            }, ownerId);
+                Category = ProductsCategory.Streetwear
+            }, ownerId, "https://cdn.ruaz.dev/products/tenis.png");
 
             Assert.NotNull(saved);
             Assert.Equal(ownerId, saved.OwnerId);
             Assert.Equal("Tênis Street", saved.Title);
+            Assert.Equal("https://cdn.ruaz.dev/products/tenis.png", saved.ImageUrl);
+            Assert.Equal("https://cdn.ruaz.dev/products/tenis.png", result.ImageUrl);
             Assert.Equal(StatusProduct.Available, saved.Status);
             Assert.Equal(StatusProduct.Available, result.Status);
             Assert.Equal(ownerId, result.OwnerId);
@@ -67,7 +68,7 @@ namespace RUAZ.Tests
             }, ownerId);
 
             Assert.Equal(StatusProduct.Exhausted, result.Status);
-            Assert.Empty(result.Image);
+            Assert.Null(result.ImageUrl);
         }
 
         [Fact]
@@ -155,7 +156,7 @@ namespace RUAZ.Tests
                 Id = Guid.NewGuid(),
                 Title = "Antigo",
                 Description = "Desc antiga",
-                Image = [9, 9],
+                ImageUrl = "https://cdn.ruaz.dev/products/antigo.png",
                 Category = ProductsCategory.Fashion,
                 OwnerId = ownerId
             };
@@ -176,14 +177,14 @@ namespace RUAZ.Tests
                 Price = 120m,
                 Stock = 0,
                 Category = ProductsCategory.Sportive,
-                Image = null
+                ImageUrl = null
             }, ownerId);
 
             Assert.Equal("Novo Título", result.Title);
             Assert.Equal(120m, result.Price);
             Assert.Equal(0, result.Stock);
             Assert.Equal(StatusProduct.Exhausted, result.Status);
-            Assert.Equal([9, 9], result.Image);
+            Assert.Equal("https://cdn.ruaz.dev/products/antigo.png", result.ImageUrl);
             Assert.NotNull(result.UpdatedAt);
             _productRepository.Verify(r => r.UpdateAsync(product), Times.Once);
         }
