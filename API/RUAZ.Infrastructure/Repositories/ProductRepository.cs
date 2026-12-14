@@ -62,5 +62,51 @@ namespace RUAZ.Infrastructure.Repositories
             _context.Products.Remove(product);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<IReadOnlyList<Product>> GetByIdsAsync(
+            IEnumerable<Guid> ids,
+            CancellationToken cancellationToken = default)
+        {
+            var idList = ids.Distinct().ToList();
+
+            return await _context.Products
+                .AsNoTracking()
+                .Where(p => idList.Contains(p.Id))
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<bool> TryDecreaseStockAsync(
+            Guid productId,
+            int quantity,
+            CancellationToken cancellationToken = default)
+        {
+            var now = DateTime.UtcNow;
+            var affectedRows = await _context.Products
+                .Where(p => p.Id == productId && p.Stock >= quantity)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(p => p.Stock, p => p.Stock - quantity)
+                    .SetProperty(
+                        p => p.Status,
+                        p => p.Stock - quantity == 0 ? StatusProduct.Exhausted : StatusProduct.Available)
+                    .SetProperty(p => p.UpdatedAt, now),
+                    cancellationToken);
+
+            return affectedRows == 1;
+        }
+
+        public async Task IncreaseStockAsync(
+            Guid productId,
+            int quantity,
+            CancellationToken cancellationToken = default)
+        {
+            var now = DateTime.UtcNow;
+            await _context.Products
+                .Where(p => p.Id == productId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(p => p.Stock, p => p.Stock + quantity)
+                    .SetProperty(p => p.Status, StatusProduct.Available)
+                    .SetProperty(p => p.UpdatedAt, now),
+                    cancellationToken);
+        }
     }
 }

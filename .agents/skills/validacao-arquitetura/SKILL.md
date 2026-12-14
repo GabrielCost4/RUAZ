@@ -1,13 +1,13 @@
 ---
 name: validacao-arquitetura
-description: Valida e orienta implementações e revisões de arquitetura do backend RUAZ (.NET 10, Clean Architecture). Use ao criar ou modificar entidades, DTOs, controllers, casos de uso, repositórios ou mapeamentos, e antes de concluir alterações no backend. Verifica a separação de um DTO por arquivo, responsabilidades de cada camada, classes de dados sem métodos indevidos e mapeamentos com Mapster.
+description: Valida e orienta implementações e revisões de arquitetura do backend RUAZ (.NET 10, Clean Architecture). Use ao criar ou modificar entidades, DTOs, controllers, casos de uso, repositórios ou mapeamentos, e antes de concluir alterações no backend. Verifica a separação de um DTO por arquivo, responsabilidades de cada camada, classes de dados sem métodos indevidos e mapeamentos claros (com Mapster apenas quando necessário).
 ---
 
 # Validação de arquitetura — RUAZ
 
 ## Objetivo
 
-Garantir que alterações no backend RUAZ respeitem Clean Architecture, separação de responsabilidades, organização dos contratos e uso consistente do Mapster. Esta Skill complementa o `AGENTS.md` da raiz do repositório; não substitui seus requisitos de SDD, testes, Git, formatação ou segurança.
+Garantir que alterações no backend RUAZ respeitem Clean Architecture, separação de responsabilidades, organização dos contratos e mapeamentos claros entre camadas (usando Mapster apenas quando realmente simplificar). Esta Skill complementa o `AGENTS.md` da raiz do repositório; não substitui seus requisitos de SDD, testes, Git, formatação ou segurança.
 
 ## Quando aplicar
 
@@ -72,16 +72,14 @@ Se os contratos HTTP forem exclusivos da camada `RUAZ.API`, eles podem permanece
 - Evite setters públicos em entidades quando eles permitirem quebrar invariantes. Respeite as necessidades reais de EF Core e os padrões já presentes no projeto.
 - Não transforme uma entidade rica em modelo anêmico se isso deslocar invariantes relevantes para controllers ou infraestrutura.
 
-## 4. Mapster como padrão de mapeamento
+## 4. Mapeamento entre camadas (Mapster opcional)
 
-- **Utilize Mapster para converter entidades, modelos e DTOs quando um mapeamento for necessário.** Não introduza AutoMapper nem espalhe atribuições manuais de propriedade pelo código para substituir mapeamentos de rotina.
-- Consulte os pacotes e configurações existentes antes de adicionar dependências, registradores ou perfis; reutilize o padrão já adotado no projeto quando compatível com Mapster.
-- Use `Adapt<TDestino>()` para mapeamentos simples e configurações `TypeAdapterConfig` para campos com nomes diferentes, relações, transformações ou regras explícitas de mapeamento.
-- Centralize configurações de mapeamento em arquivos próprios, com nomes que expressem a origem e o destino ou a funcionalidade; evite configurações volumosas no `Program.cs`.
+- **Prefira mapeamento explícito e legível quando o fluxo for simples ou envolver invariantes de domínio.** Utilize **Mapster apenas quando realmente necessário** (por exemplo, para reduzir repetição em conversões diretas com muitas propriedades sem esconder comportamento). Não introduza AutoMapper.
+- Quando optar por Mapster, use `Adapt<TDestino>()` para mapeamentos simples e centralize eventuais configurações `TypeAdapterConfig` em arquivos próprios; evite configurações volumosas no `Program.cs`.
 - Mantenha Mapster fora de `RUAZ.Domain`. Coloque configuração e execução do mapeamento nos limites de `Application`, `API` ou `Infrastructure`, conforme a responsabilidade e as dependências.
 - Não use Mapster para executar regras de negócio, validar invariantes ou realizar consultas. Execute a regra na camada apropriada antes ou depois do mapeamento.
 - Não mapeie automaticamente campos sensíveis como `PasswordHash`, tokens, segredos ou atributos internos para respostas externas.
-- Para alterações em contratos ou configurações não triviais, verifique o mapeamento com testes e revise campos obrigatórios, nulos, coleções e propriedades renomeadas.
+- Para alterações em contratos ou mapeamentos não triviais, verifique o resultado com testes e revise campos obrigatórios, nulos, coleções e propriedades renomeadas.
 
 Exemplo simples de intenção:
 
@@ -98,7 +96,7 @@ O exemplo é ilustrativo: confirme a referência ao Mapster, o local do mapeamen
 3. Confirme que cada classe está na camada adequada e que as dependências entre projetos não estão invertidas.
 4. Verifique que cada DTO/Request/Response está em um arquivo próprio, com nome correspondente e sem métodos.
 5. Examine entidades e classes de dados: identifique métodos que não encapsulam invariantes ou comportamento de domínio e responsabilidades indevidas.
-6. Inspecione conversões entre tipos: confirme o uso do Mapster, a localização da configuração e a proteção de dados sensíveis.
+6. Inspecione conversões entre tipos: confirme clareza do mapeamento (uso de Mapster apenas quando benéfico) e a proteção de dados sensíveis.
 7. Revise controllers, casos de uso e repositórios para encontrar regras, consultas ou integrações alocadas na camada errada.
 8. Execute as verificações apropriadas, por exemplo `dotnet build API/RUAZ.slnx` e testes afetados, quando o ambiente permitir. Não declare sucesso para verificações não executadas.
 9. Revise o diff final, preserve comentários existentes e **não crie novos comentários, XML docs ou JSDoc** sem pedido explícito. Mantenha a formatação e a indentação do projeto.
@@ -115,7 +113,7 @@ Use esta checklist ao concluir implementações ou revisões:
 - [ ] Dependências entre `Domain`, `Application`, `Infrastructure` e `API` seguem a direção correta.
 - [ ] Controllers não concentram regras de negócio ou acesso direto à persistência.
 - [ ] Implementações de persistência, mensageria e serviços externos ficam na infraestrutura.
-- [ ] Mapeamentos necessários usam Mapster e não expõem dados sensíveis indevidamente.
+- [ ] Mapeamentos entre camadas são claros (Mapster usado apenas quando necessário) e não expõem dados sensíveis indevidamente.
 - [ ] Contratos públicos existentes foram preservados ou suas alterações foram tratadas com os consumidores.
 - [ ] Testes e build pertinentes foram executados, ou suas limitações foram registradas.
 - [ ] O escopo, os comentários existentes, a formatação e o fluxo SDD do `AGENTS.md` foram respeitados.
