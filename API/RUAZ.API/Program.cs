@@ -1,13 +1,16 @@
 using System.Security.Claims;
 using System.Text;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using RUAZ.API.Authorization;
 using RUAZ.API.ExceptionHandling;
+using RUAZ.API.Filters;
 using RUAZ.Application;
 using RUAZ.Application.Interfaces;
 using RUAZ.Application.Services;
+using RUAZ.Application.Validators;
 using RUAZ.Domain.Enums;
 using RUAZ.Infrastructure.Data;
 using RUAZ.Infrastructure.Repositories;
@@ -50,7 +53,11 @@ builder.Services.AddAuthorizationBuilder()
         nameof(TypeActivity.Admin)));
 
 builder.Services.AddOpenApi();
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<ValidationActionFilter>();
+});
+builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 

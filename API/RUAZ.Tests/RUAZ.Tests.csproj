@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\RUAZ.API\RUAZ.API.csproj" />
     <ProjectReference Include="..\RUAZ.Application\RUAZ.Application.csproj" />
     <ProjectReference Include="..\RUAZ.Infrastructure\RUAZ.Infrastructure.csproj" />
   </ItemGroup>
