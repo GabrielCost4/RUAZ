@@ -1,0 +1,22 @@
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using RUAZ.Application.Services;
+using RUAZ.Application.Validators;
+
+namespace RUAZ.Application
+{
+    public static class DependencyInjection
+    {
+        public static IServiceCollection AddApplication(this IServiceCollection services)
+        {
+            services.AddScoped<AuthService>();
+            services.AddScoped<RegisterService>();
+            services.AddScoped<ProductService>();
+            services.AddScoped<OrderService>();
+
+            services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
+
+            return services;
+        }
+    }
+}
