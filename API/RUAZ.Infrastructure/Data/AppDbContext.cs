@@ -14,6 +14,8 @@ namespace RUAZ.Infrastructure.Data
         public DbSet<Product> Products => Set<Product>();
         public DbSet<Order> Orders => Set<Order>();
         public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+        public DbSet<OrderDispatchItem> OrderDispatchQueue => Set<OrderDispatchItem>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -35,6 +37,23 @@ namespace RUAZ.Infrastructure.Data
                 entity.Property(i => i.Subtotal).HasPrecision(18, 2);
                 entity.HasIndex(i => i.OrderId);
                 entity.HasIndex(i => i.ProductId);
+            });
+
+            modelBuilder.Entity<OrderDispatchItem>(entity =>
+            {
+                entity.ToTable("OrderDispatchQueue");
+                entity.Property(d => d.LastError).HasMaxLength(1000);
+                entity.HasIndex(d => d.OrderId);
+                entity.HasIndex(d => d.NextAttemptAt)
+                    .HasFilter("\"Status\" = 0");
+            });
+
+            modelBuilder.Entity<Notification>(entity =>
+            {
+                entity.Property(n => n.Title).HasMaxLength(200);
+                entity.Property(n => n.Message).HasMaxLength(1000);
+                entity.HasIndex(n => new { n.OrderId, n.RecipientUserId }).IsUnique();
+                entity.HasIndex(n => new { n.RecipientUserId, n.IsRead, n.CreatedAt });
             });
         }
     }

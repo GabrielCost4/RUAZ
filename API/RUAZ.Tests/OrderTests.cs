@@ -12,6 +12,8 @@ namespace RUAZ.Tests
     {
         private readonly Mock<IOrderRepository> _orderRepository = new();
         private readonly Mock<IProductRepository> _productRepository = new();
+        private readonly Mock<IOrderDispatchRepository> _orderDispatchRepository = new();
+        private readonly Mock<IOrderDispatchSignal> _orderDispatchSignal = new();
         private readonly Mock<IUnitOfWork> _unitOfWork = new();
         private readonly OrderService _sut;
 
@@ -23,7 +25,12 @@ namespace RUAZ.Tests
                     It.IsAny<CancellationToken>()))
                 .Returns((Func<CancellationToken, Task<OrderResponse>> action, CancellationToken ct) => action(ct));
 
-            _sut = new OrderService(_orderRepository.Object, _productRepository.Object, _unitOfWork.Object);
+            _sut = new OrderService(
+                _orderRepository.Object,
+                _productRepository.Object,
+                _orderDispatchRepository.Object,
+                _orderDispatchSignal.Object,
+                _unitOfWork.Object);
         }
 
         [Fact]
@@ -71,6 +78,12 @@ namespace RUAZ.Tests
             Assert.Equal(StatusOrder.Confirmed, result.Status);
             Assert.Equal(800m, result.TotalAmount);
             _orderRepository.Verify(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()), Times.Once);
+            _orderDispatchRepository.Verify(
+                r => r.AddAsync(
+                    It.Is<OrderDispatchItem>(d => d.OrderId == savedOrder.Id && d.Status == StatusOrderDispatch.Pending),
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
+            _orderDispatchSignal.Verify(s => s.Notify(), Times.Once);
         }
 
         [Fact]
@@ -152,6 +165,10 @@ namespace RUAZ.Tests
             _orderRepository.Verify(
                 r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
                 Times.Never);
+            _orderDispatchRepository.Verify(
+                r => r.AddAsync(It.IsAny<OrderDispatchItem>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+            _orderDispatchSignal.Verify(s => s.Notify(), Times.Never);
         }
 
         [Fact]
@@ -186,6 +203,10 @@ namespace RUAZ.Tests
             _orderRepository.Verify(
                 r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
                 Times.Never);
+            _orderDispatchRepository.Verify(
+                r => r.AddAsync(It.IsAny<OrderDispatchItem>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+            _orderDispatchSignal.Verify(s => s.Notify(), Times.Never);
         }
 
         [Fact]

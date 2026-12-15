@@ -1,12 +1,8 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RUAZ.API.Authorization;
 using RUAZ.Application.Contracts;
-using RUAZ.Application.ExceptionsAPI;
 using RUAZ.Application.Services;
-using RUAZ.Domain.Enums;
 
 namespace RUAZ.API.Controllers
 {
@@ -15,15 +11,14 @@ namespace RUAZ.API.Controllers
     [Authorize(Policy = AuthPolicies.User)]
     public class OrdersController(
         OrderService orderService
-    ) : ControllerBase
+    ) : SocialControllerBase
     {
         [HttpPost]
         public async Task<ActionResult<OrderResponse>> Create(
             CreateOrderRequest request,
             CancellationToken cancellationToken)
         {
-            var userId = GetCurrentUserId();
-            var created = await orderService.CreateAsync(request, userId, cancellationToken);
+            var created = await orderService.CreateAsync(request, UserId, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
@@ -32,8 +27,7 @@ namespace RUAZ.API.Controllers
             [FromQuery] OrderFilterRequest filter,
             CancellationToken cancellationToken)
         {
-            var userId = GetCurrentUserId();
-            var result = await orderService.GetAllAsync(userId, filter, cancellationToken);
+            var result = await orderService.GetAllAsync(UserId, filter, cancellationToken);
             return Ok(result);
         }
 
@@ -42,9 +36,7 @@ namespace RUAZ.API.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
-            var userId = GetCurrentUserId();
-            var userRole = GetCurrentUserTypeActivity();
-            var result = await orderService.GetByIdAsync(id, userId, userRole, cancellationToken);
+            var result = await orderService.GetByIdAsync(id, UserId, UserRole, cancellationToken);
             return Ok(result);
         }
 
@@ -53,36 +45,8 @@ namespace RUAZ.API.Controllers
             Guid id,
             CancellationToken cancellationToken)
         {
-            var userId = GetCurrentUserId();
-            var userRole = GetCurrentUserTypeActivity();
-            var cancelled = await orderService.CancelAsync(id, userId, userRole, cancellationToken);
+            var cancelled = await orderService.CancelAsync(id, UserId, UserRole, cancellationToken);
             return Ok(cancelled);
-        }
-
-        private Guid GetCurrentUserId()
-        {
-            var rawId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-            if (!Guid.TryParse(rawId, out var userId))
-            {
-                throw new UnauthorizedException("Identificador do usuário ausente ou inválido no token.");
-            }
-
-            return userId;
-        }
-
-        private TypeActivity GetCurrentUserTypeActivity()
-        {
-            var rawRole = User.FindFirstValue("type_activity")
-                ?? User.FindFirstValue(ClaimTypes.Role);
-
-            if (!Enum.TryParse<TypeActivity>(rawRole, out var typeActivity))
-            {
-                throw new UnauthorizedException("Tipo de atividade ausente ou inválido no token.");
-            }
-
-            return typeActivity;
         }
     }
 }

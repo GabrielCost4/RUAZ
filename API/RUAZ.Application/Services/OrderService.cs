@@ -9,6 +9,8 @@ namespace RUAZ.Application.Services
     public class OrderService(
         IOrderRepository orderRepository,
         IProductRepository productRepository,
+        IOrderDispatchRepository orderDispatchRepository,
+        IOrderDispatchSignal orderDispatchSignal,
         IUnitOfWork unitOfWork
     )
     {
@@ -43,7 +45,7 @@ namespace RUAZ.Application.Services
 
             var productIds = consolidatedItems.Select(i => i.ProductId).ToList();
 
-            return await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            var response = await unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
                 var products = await productRepository.GetByIdsAsync(productIds, ct);
                 var productsById = products.ToDictionary(p => p.Id);
@@ -73,8 +75,12 @@ namespace RUAZ.Application.Services
                 }
 
                 await orderRepository.AddAsync(order, ct);
+                await orderDispatchRepository.AddAsync(new OrderDispatchItem(order.Id, now), ct);
                 return ToResponse(order);
             }, cancellationToken);
+
+            orderDispatchSignal.Notify();
+            return response;
         }
 
         public async Task<PagedResult<OrderResponse>> GetAllAsync(
