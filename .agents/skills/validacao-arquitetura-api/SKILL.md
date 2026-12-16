@@ -1,9 +1,9 @@
 ---
-name: validacao-arquitetura
+name: validacao-arquitetura-api
 description: Valida e orienta implementações e revisões de arquitetura do backend RUAZ (.NET 10, Clean Architecture). Use ao criar ou modificar entidades, DTOs, controllers, casos de uso, repositórios ou mapeamentos, e antes de concluir alterações no backend. Verifica a separação de um DTO por arquivo, responsabilidades de cada camada, classes de dados sem métodos indevidos e mapeamentos claros (com Mapster apenas quando necessário).
 ---
 
-# Validação de arquitetura — RUAZ
+# Validação de arquitetura API — RUAZ
 
 ## Objetivo
 

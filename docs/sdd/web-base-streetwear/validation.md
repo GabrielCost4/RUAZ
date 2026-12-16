@@ -1,0 +1,11 @@
+# Validação — Base WEB RUAZ (Streetwear / Skate — Angular 22)
+
+| Critério | Descrição | Verificação Associada | Resultado Esperado |
+| --- | --- | --- | --- |
+| CA-01 | Tailwind CSS v4 configurado com paleta streetwear/skate (`#0B0B0D`, `#CCFF00`, `#FF4D00`, `#F4F4F0`) e `environments/` com `fileReplacements` no `angular.json` | Inspeção de `.postcssrc.json`, `styles.scss`, `environments/` e `angular.json` + `npm run build` | Bundle CSS compilado com utilitários Tailwind sem erros |
+| CA-02 | `core/` implementa `SessionStore` (Signals), `authGuard`, `roleGuard`, `authInterceptor` e `errorInterceptor` registrados em `app.config.ts` | Inspeção de `core/` e `app.config.ts` + `npm run build` | Providers e interceptors compilam e seguem a separação de responsabilidades |
+| CA-03 | `shared/` contém enums espelhados da API, `PagedResult<T>`, `AnimateIconComponent` (AnimateIcons) e `NavbarComponent` | Inspeção de `shared/` + `npm run build` | Ícones animados e enums reutilizáveis sem dependência de `features/` |
+| CA-04 | Feature `auth` implementa login e cadastro alinhados a `POST /api/Auth/login` e `POST /api/Auth/register`, com `AuthApiService` usando apenas `HttpClient` | Inspeção de `features/auth/` contra `AuthController` e DTOs da API + `npm run build` | Contratos tipados sem `any`, estados de loading/erro e integração com `SessionStore` |
+| CA-05 | Features `products`, `orders` e `notifications` implementam catálogo, criação de produto (`FormData`), compra rápida, pedidos/cancelamento e notificações com leitura/marcação | Inspeção de `features/products/`, `orders/` e `notifications/` contra controllers/DTOs da API + `npm run build` | Services restritos a `HttpClient`, componentes tratando loading/vazio/erro/sucesso |
+| CA-06 | `app.routes.ts` usa lazy loading (`loadChildren`) em todas as features e protege rotas privadas com `authGuard` | Inspeção de `app.routes.ts` e output de chunks do `npm run build` | Chunks lazy separados gerados pelo Angular build |
+| CA-07 | Conformidade completa com `.agents/skills/validacao-arquitetura-web/SKILL.md` e build limpo | `npm run build` em `WEB/` + `dotnet build API/RUAZ.slnx -c Release` (para ajuste de CORS dev) + checklist da skill | 0 erros de compilação e nenhuma violação arquitetural |

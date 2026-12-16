@@ -8,6 +8,15 @@ namespace RUAZ.API.Extensions
         public static IServiceCollection AddApiPresentation(this IServiceCollection services)
         {
             services.AddOpenApi();
+            services.AddCors(options =>
+            {
+                options.AddPolicy("RuazWebDev", policy =>
+                {
+                    policy.WithOrigins("http://localhost:4200", "https://localhost:4200")
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                });
+            });
             services.AddControllers(options =>
             {
                 options.Filters.Add<ValidationActionFilter>();
