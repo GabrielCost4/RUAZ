@@ -12,7 +12,14 @@ export type AnimateIconName =
   | 'arrow-right'
   | 'shield'
   | 'loader'
-  | 'tag';
+  | 'tag'
+  | 'sun'
+  | 'moon'
+  | 'search'
+  | 'user'
+  | 'chevron-down'
+  | 'chevron-left'
+  | 'chevron-right';
 
 @Component({
   selector: 'app-animate-icon',
@@ -84,6 +91,44 @@ export type AnimateIconName =
         <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" class="ai-pop transition-transform duration-200" aria-hidden="true">
           <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
           <circle cx="7" cy="7" r="1.5" fill="currentColor" />
+        </svg>
+      }
+      @case ('sun') {
+        <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" class="ai-pop transition-transform duration-300 group-hover:rotate-45" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      }
+      @case ('moon') {
+        <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" class="ai-pop transition-transform duration-300 group-hover:-rotate-12" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+        </svg>
+      }
+      @case ('search') {
+        <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ai-pop transition-transform duration-200" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+      }
+      @case ('user') {
+        <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ai-pop transition-transform duration-200" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 20c0-3.5 3.5-6 8-6s8 2.5 8 6" />
+        </svg>
+      }
+      @case ('chevron-down') {
+        <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      }
+      @case ('chevron-left') {
+        <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      }
+      @case ('chevron-right') {
+        <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true">
+          <path d="M9 18l6-6-6-6" />
         </svg>
       }
     }

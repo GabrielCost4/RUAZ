@@ -34,11 +34,14 @@ namespace RUAZ.Application.Services
                 _ => filter.PageSize
             };
 
+            var search = string.IsNullOrWhiteSpace(filter.Search) ? null : filter.Search.Trim();
+
             var (items, totalCount) = await productRepository.GetPagedAsync(
                 page,
                 pageSize,
                 filter.Category,
-                filter.Status);
+                filter.Status,
+                search);
 
             return new PagedResult<ProductResponse>
             {

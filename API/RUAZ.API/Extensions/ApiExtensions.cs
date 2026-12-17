@@ -5,14 +5,16 @@ namespace RUAZ.API.Extensions
 {
     public static class ApiExtensions
     {
-        public static IServiceCollection AddApiPresentation(this IServiceCollection services)
+        public static IServiceCollection AddApiPresentation(this IServiceCollection services, IConfiguration configuration)
         {
+            var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
             services.AddOpenApi();
             services.AddCors(options =>
             {
                 options.AddPolicy("RuazWebDev", policy =>
                 {
-                    policy.WithOrigins("http://localhost:4200", "https://localhost:4200")
+                    policy.WithOrigins(allowedOrigins)
                         .AllowAnyHeader()
                         .AllowAnyMethod();
                 });

@@ -9,7 +9,7 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddApiAuthentication(builder.Configuration)
     .AddApiAuthorization()
-    .AddApiPresentation();
+    .AddApiPresentation(builder.Configuration);
 
 // Pipeline - (Ações da aplicação ao receber requisições)
 var app = builder.Build();

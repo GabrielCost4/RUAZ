@@ -10,7 +10,8 @@ namespace RUAZ.Application.Interfaces
             int page,
             int pageSize,
             ProductsCategory? category,
-            StatusProduct? status);
+            StatusProduct? status,
+            string? search = null);
         Task AddAsync(Product product);
         Task UpdateAsync(Product product);
         Task DeleteAsync(Product product);

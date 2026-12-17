@@ -1,8 +1,17 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { distinctUntilChanged, finalize, map } from 'rxjs';
 import { SessionStore } from '../../../../core/stores/session.store';
 import { extractApiErrorMessage } from '../../../../core/utils/api-error.util';
 import { AnimateIconComponent } from '../../../../shared/components/animate-icon/animate-icon.component';
@@ -20,32 +29,161 @@ import { ProductsApiService } from '../../services/products-api.service';
   imports: [CurrencyPipe, ReactiveFormsModule, AnimateIconComponent],
   template: `
     <section class="space-y-8">
-      <div class="relative overflow-hidden border border-grind bg-concrete p-6 sm:p-10">
-        <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-volt/12 blur-3xl"></div>
-        <div class="pointer-events-none absolute -bottom-24 left-1/3 h-52 w-52 rounded-full bg-flare/10 blur-3xl"></div>
+      <div class="relative overflow-hidden rounded-sm border border-grind bg-concrete">
+        <div
+          #heroCarousel
+          (scroll)="onHeroScroll()"
+          class="ruaz-no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth"
+        >
+          @for (slide of heroSlides; track slide.id; let i = $index) {
+            <div class="relative min-h-[250px] w-full shrink-0 snap-center overflow-hidden bg-asphalt md:min-h-[285px]">
+              <div
+                class="ruaz-grid-bg pointer-events-none absolute inset-0 opacity-80"
+                aria-hidden="true"
+              ></div>
 
-        <div class="relative flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div>
-            <span class="inline-flex items-center gap-2 border border-volt/40 bg-volt/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-volt">
-              <app-animate-icon name="bolt" [size]="13" />
-              SEASON 26 // LIVE DROPS
-            </span>
-            <h1 class="mt-4 font-display text-4xl font-extrabold uppercase leading-[0.95] tracking-tight text-chalk sm:text-5xl">
-              STREET &amp; <span class="text-volt">SKATE</span> CATALOG
-            </h1>
-            <p class="mt-3 max-w-xl text-sm text-muted">
-              Peças limitadas com controle de estoque atômico. Escolha seu drop ou publique novos itens direto na pista.
-            </p>
+              <div
+                class="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] flex-col items-end justify-center overflow-hidden pr-10 md:flex"
+                aria-hidden="true"
+              >
+                <span class="ruaz-ghost-text select-none font-display text-[7.5rem] font-extrabold italic leading-[0.82] tracking-tighter">
+                  {{ slide.watermark }}
+                </span>
+                <span class="mt-2 font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-muted/70">
+                  {{ slide.footerCode }}
+                </span>
+              </div>
+
+              <div
+                class="ruaz-hero-slash pointer-events-none absolute inset-y-0 left-0 hidden w-[60.5%] bg-white/95 md:block"
+                aria-hidden="true"
+              ></div>
+
+              <div
+                [class]="slide.panelClass"
+                class="ruaz-hero-slash relative z-10 flex min-h-[250px] w-full flex-col justify-center overflow-hidden px-6 py-8 sm:px-10 md:min-h-[285px] md:w-[60%] md:pr-24"
+              >
+                <div class="ruaz-halftone pointer-events-none absolute inset-0 opacity-45" aria-hidden="true"></div>
+
+                <div class="relative z-10">
+                  <div class="relative inline-block w-fit">
+                    <h1 class="ruaz-poster-shadow font-display text-6xl font-extrabold italic uppercase leading-[0.86] tracking-tight text-volt sm:text-7xl lg:text-[5.25rem]">
+                      {{ slide.title }}
+                    </h1>
+                    <svg
+                      viewBox="0 0 240 24"
+                      fill="none"
+                      aria-hidden="true"
+                      class="-mt-1 ml-auto w-3/4 sm:w-[74%]"
+                    >
+                      <path
+                        d="M6 15C62 7 156 5 234 9"
+                        stroke="#ff3b1f"
+                        stroke-width="4.5"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M42 20C102 15 170 13 226 16"
+                        stroke="#ff3b1f"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </div>
+
+                  <p class="mt-2 font-mono text-xs font-bold italic uppercase tracking-[0.35em] text-white sm:text-sm">
+                    {{ slide.subtitle }}
+                  </p>
+
+                  <div class="mt-6 flex items-center gap-3">
+                    <button
+                      type="button"
+                      (click)="handleHeroAction(slide.action)"
+                      class="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-xs bg-flare px-6 py-3 font-mono text-xs font-extrabold uppercase tracking-[0.12em] text-ink shadow-[4px_4px_0_#111114] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#111114] sm:text-sm"
+                    >
+                      @if (slide.action === 'create') {
+                        <app-animate-icon [name]="showCreateForm() ? 'x' : 'plus'" [size]="16" />
+                        {{ showCreateForm() ? 'Fechar formulário' : slide.ctaLabel }}
+                      } @else {
+                        <app-animate-icon name="arrow-right" [size]="16" />
+                        {{ slide.ctaLabel }}
+                      }
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="absolute bottom-12 right-4 z-30 flex items-center gap-2 rounded-xs border border-grind bg-asphalt/85 px-2 py-1.5 backdrop-blur-sm">
+          <button
+            type="button"
+            (click)="prevSlide()"
+            aria-label="Slide anterior"
+            class="group flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs text-chalk transition-colors hover:bg-slab hover:text-volt"
+          >
+            <app-animate-icon name="chevron-left" [size]="16" />
+          </button>
+
+          <div class="flex items-center gap-1.5 px-1">
+            @for (slide of heroSlides; track slide.id; let i = $index) {
+              <button
+                type="button"
+                (click)="goToSlide(i)"
+                [attr.aria-label]="'Ir para slide ' + (i + 1)"
+                [attr.aria-current]="activeSlide() === i ? 'true' : null"
+                [class]="
+                  activeSlide() === i
+                    ? 'w-6 bg-volt'
+                    : 'w-2 bg-chalk/30 hover:bg-chalk/60'
+                "
+                class="h-1.5 cursor-pointer rounded-full transition-all duration-300"
+              ></button>
+            }
           </div>
 
           <button
             type="button"
-            (click)="toggleCreateDrawer()"
-            class="group inline-flex cursor-pointer items-center justify-center gap-2 bg-volt px-5 py-3.5 font-mono text-xs font-bold uppercase tracking-[0.18em] text-asphalt transition-colors hover:bg-volt-dim"
+            (click)="nextSlide()"
+            aria-label="Próximo slide"
+            class="group flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs text-chalk transition-colors hover:bg-slab hover:text-volt"
           >
-            <app-animate-icon [name]="showCreateForm() ? 'x' : 'plus'" [size]="16" />
-            {{ showCreateForm() ? 'Fechar formulário' : 'Lançar novo drop' }}
+            <app-animate-icon name="chevron-right" [size]="16" />
           </button>
+        </div>
+
+        <div class="overflow-hidden border-t border-grind bg-volt py-1.5 text-ink">
+          <div class="ruaz-marquee-track font-display text-xs font-extrabold italic uppercase tracking-[0.2em]">
+            <div class="flex shrink-0 items-center gap-8 pr-8">
+              <span>RUAZ&reg;</span>
+              <span class="opacity-45">/</span>
+              <span>DIRETO DO ASFALTO</span>
+              <span class="opacity-45">/</span>
+              <span>CORTE PESADO</span>
+              <span class="opacity-45">/</span>
+              <span>SEM REPOSIÇÃO</span>
+              <span class="opacity-45">/</span>
+              <span>SKATE &amp; CONCRETO</span>
+              <span class="opacity-45">/</span>
+              <span>CULTURA DE RUA</span>
+              <span class="opacity-45">/</span>
+            </div>
+            <div class="flex shrink-0 items-center gap-8 pr-8" aria-hidden="true">
+              <span>RUAZ&reg;</span>
+              <span class="opacity-45">/</span>
+              <span>DIRETO DO ASFALTO</span>
+              <span class="opacity-45">/</span>
+              <span>CORTE PESADO</span>
+              <span class="opacity-45">/</span>
+              <span>SEM REPOSIÇÃO</span>
+              <span class="opacity-45">/</span>
+              <span>SKATE &amp; CONCRETO</span>
+              <span class="opacity-45">/</span>
+              <span>CULTURA DE RUA</span>
+              <span class="opacity-45">/</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -130,7 +268,7 @@ import { ProductsApiService } from '../../services/products-api.service';
               <button
                 type="submit"
                 [disabled]="creating()"
-                class="group inline-flex cursor-pointer items-center gap-2 bg-volt px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-asphalt hover:bg-volt-dim disabled:opacity-60"
+                class="group inline-flex cursor-pointer items-center gap-2 rounded-xs bg-volt px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-ink hover:bg-volt-dim disabled:opacity-60"
               >
                 @if (creating()) {
                   <app-animate-icon name="loader" [size]="15" />
@@ -145,64 +283,64 @@ import { ProductsApiService } from '../../services/products-api.service';
         </div>
       }
 
-      <div class="flex flex-wrap items-center justify-between gap-4 border-y border-grind py-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-grind pb-4">
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
             (click)="setCategory(null)"
-            [class]="selectedCategory() === null ? 'bg-volt text-asphalt' : 'border border-grind bg-concrete text-muted hover:text-chalk'"
-            class="cursor-pointer px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors"
+            [class]="selectedCategory() === null ? 'border-volt bg-volt text-ink' : 'border-grind bg-transparent text-chalk hover:border-volt/70'"
+            class="cursor-pointer rounded-xs border px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors"
           >
             Todos
           </button>
           <button
             type="button"
             (click)="setCategory(categories.Streetwear)"
-            [class]="selectedCategory() === categories.Streetwear ? 'bg-volt text-asphalt' : 'border border-grind bg-concrete text-muted hover:text-chalk'"
-            class="cursor-pointer px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors"
+            [class]="selectedCategory() === categories.Streetwear ? 'border-volt bg-volt text-ink' : 'border-grind bg-transparent text-chalk hover:border-volt/70'"
+            class="cursor-pointer rounded-xs border px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors"
           >
             Streetwear
           </button>
           <button
             type="button"
             (click)="setCategory(categories.Fashion)"
-            [class]="selectedCategory() === categories.Fashion ? 'bg-volt text-asphalt' : 'border border-grind bg-concrete text-muted hover:text-chalk'"
-            class="cursor-pointer px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors"
+            [class]="selectedCategory() === categories.Fashion ? 'border-volt bg-volt text-ink' : 'border-grind bg-transparent text-chalk hover:border-volt/70'"
+            class="cursor-pointer rounded-xs border px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors"
           >
             Fashion
           </button>
           <button
             type="button"
             (click)="setCategory(categories.Sportive)"
-            [class]="selectedCategory() === categories.Sportive ? 'bg-volt text-asphalt' : 'border border-grind bg-concrete text-muted hover:text-chalk'"
-            class="cursor-pointer px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors"
+            [class]="selectedCategory() === categories.Sportive ? 'border-volt bg-volt text-ink' : 'border-grind bg-transparent text-chalk hover:border-volt/70'"
+            class="cursor-pointer rounded-xs border px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors"
           >
             Sportive
           </button>
         </div>
 
-        <div class="flex items-center gap-2 font-mono text-xs">
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
           <button
             type="button"
             (click)="setStatus(null)"
-            [class]="selectedStatus() === null ? 'border-volt text-volt' : 'border-grind text-muted hover:text-chalk'"
-            class="cursor-pointer border px-3 py-1.5 uppercase"
+            [class]="selectedStatus() === null ? 'border-2 border-cobalt bg-cobalt/10 text-chalk' : 'border border-grind text-chalk/80 hover:border-cobalt/70 hover:text-chalk'"
+            class="cursor-pointer rounded-xs px-3.5 py-1.5 font-semibold uppercase tracking-wider transition-colors"
           >
             Qualquer status
           </button>
           <button
             type="button"
             (click)="setStatus(statuses.Available)"
-            [class]="selectedStatus() === statuses.Available ? 'border-volt text-volt' : 'border-grind text-muted hover:text-chalk'"
-            class="cursor-pointer border px-3 py-1.5 uppercase"
+            [class]="selectedStatus() === statuses.Available ? 'border-2 border-cobalt bg-cobalt/10 text-chalk' : 'border border-grind text-chalk/80 hover:border-cobalt/70 hover:text-chalk'"
+            class="cursor-pointer rounded-xs px-3.5 py-1.5 font-semibold uppercase tracking-wider transition-colors"
           >
             Disponíveis
           </button>
           <button
             type="button"
             (click)="setStatus(statuses.Exhausted)"
-            [class]="selectedStatus() === statuses.Exhausted ? 'border-flare text-flare' : 'border-grind text-muted hover:text-chalk'"
-            class="cursor-pointer border px-3 py-1.5 uppercase"
+            [class]="selectedStatus() === statuses.Exhausted ? 'border-2 border-flare bg-flare/10 text-flare' : 'border border-grind text-chalk/80 hover:border-flare/70 hover:text-chalk'"
+            class="cursor-pointer rounded-xs px-3.5 py-1.5 font-semibold uppercase tracking-wider transition-colors"
           >
             Esgotados
           </button>
@@ -257,8 +395,8 @@ import { ProductsApiService } from '../../services/products-api.service';
                   <span
                     [class]="
                       product.status === statuses.Available
-                        ? 'bg-volt text-asphalt'
-                        : 'bg-flare text-asphalt'
+                        ? 'bg-volt text-ink'
+                        : 'bg-flare text-ink'
                     "
                     class="absolute right-3 top-3 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-widest"
                   >
@@ -291,7 +429,7 @@ import { ProductsApiService } from '../../services/products-api.service';
                     type="button"
                     [disabled]="product.status !== statuses.Available"
                     (click)="buyProduct(product)"
-                    class="group flex flex-1 cursor-pointer items-center justify-center gap-2 bg-volt px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-asphalt transition-colors hover:bg-volt-dim disabled:cursor-not-allowed disabled:bg-slab disabled:text-muted"
+                    class="group flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xs bg-volt px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-ink transition-colors hover:bg-volt-dim disabled:cursor-not-allowed disabled:bg-slab disabled:text-muted"
                   >
                     <app-animate-icon name="bag" [size]="15" />
                     {{ product.status === statuses.Available ? 'Comprar' : 'Esgotado' }}
@@ -345,11 +483,58 @@ export class ProductCatalogPage implements OnInit {
   private readonly sessionStore = inject(SessionStore);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly heroCarousel = viewChild<ElementRef<HTMLElement>>('heroCarousel');
 
+  readonly heroSlides: ReadonlyArray<{
+    id: string;
+    title: string;
+    subtitle: string;
+    ctaLabel: string;
+    action: 'create' | 'streetwear' | 'available';
+    panelClass: string;
+    watermark: string;
+    footerCode: string;
+  }> = [
+    {
+      id: 'drops',
+      title: 'DROPS',
+      subtitle: 'STREET / SKATE',
+      ctaLabel: 'Lançar novo drop',
+      action: 'create',
+      panelClass: 'bg-gradient-to-br from-cobalt via-cobalt to-cobalt-deep',
+      watermark: 'RUAZ',
+      footerCode: '01 // SEM REPOSIÇÃO',
+    },
+    {
+      id: 'capsule',
+      title: 'CAPSULE',
+      subtitle: 'CORTE PESADO',
+      ctaLabel: 'Ver Streetwear',
+      action: 'streetwear',
+      panelClass: 'bg-gradient-to-br from-cobalt-deep via-cobalt to-asphalt',
+      watermark: 'DROP 26',
+      footerCode: '02 // STREETWEAR',
+    },
+    {
+      id: 'pista',
+      title: 'NA PISTA',
+      subtitle: 'PRONTA ENTREGA',
+      ctaLabel: 'Filtrar disponíveis',
+      action: 'available',
+      panelClass: 'bg-gradient-to-br from-asphalt via-cobalt-deep to-cobalt',
+      watermark: 'SKATE',
+      footerCode: '03 // DISPONÍVEIS AGORA',
+    },
+  ];
+
+  readonly activeSlide = signal(0);
   readonly categories = ProductsCategory;
   readonly statuses = StatusProduct;
 
   readonly products = signal<ProductResponse[]>([]);
+  readonly searchQuery = signal('');
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly page = signal(1);
@@ -370,7 +555,17 @@ export class ProductCatalogPage implements OnInit {
   });
 
   ngOnInit(): void {
-    this.loadProducts();
+    this.route.queryParamMap
+      .pipe(
+        map((params) => (params.get('q') ?? '').trim()),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((term) => {
+        this.searchQuery.set(term);
+        this.page.set(1);
+        this.loadProducts();
+      });
   }
 
   loadProducts(): void {
@@ -383,6 +578,7 @@ export class ProductCatalogPage implements OnInit {
         pageSize: 9,
         category: this.selectedCategory(),
         status: this.selectedStatus(),
+        search: this.searchQuery() || null,
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -416,6 +612,54 @@ export class ProductCatalogPage implements OnInit {
   toggleCreateDrawer(): void {
     this.showCreateForm.update((open) => !open);
     this.createError.set(null);
+  }
+
+  handleHeroAction(action: 'create' | 'streetwear' | 'available'): void {
+    if (action === 'create') {
+      this.toggleCreateDrawer();
+      return;
+    }
+
+    if (action === 'streetwear') {
+      this.setCategory(ProductsCategory.Streetwear);
+      return;
+    }
+
+    this.setStatus(StatusProduct.Available);
+  }
+
+  goToSlide(index: number): void {
+    const container = this.heroCarousel()?.nativeElement;
+    if (!container) {
+      return;
+    }
+
+    const bounded = (index + this.heroSlides.length) % this.heroSlides.length;
+    this.activeSlide.set(bounded);
+    container.scrollTo({
+      left: bounded * container.clientWidth,
+      behavior: 'smooth',
+    });
+  }
+
+  prevSlide(): void {
+    this.goToSlide(this.activeSlide() - 1);
+  }
+
+  nextSlide(): void {
+    this.goToSlide(this.activeSlide() + 1);
+  }
+
+  onHeroScroll(): void {
+    const container = this.heroCarousel()?.nativeElement;
+    if (!container || container.clientWidth === 0) {
+      return;
+    }
+
+    const index = Math.round(container.scrollLeft / container.clientWidth);
+    if (index !== this.activeSlide() && index >= 0 && index < this.heroSlides.length) {
+      this.activeSlide.set(index);
+    }
   }
 
   submitProduct(): void {

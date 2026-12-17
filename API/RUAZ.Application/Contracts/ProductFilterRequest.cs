@@ -8,5 +8,6 @@ namespace RUAZ.Application.Contracts
         public int PageSize { get; set; } = 10;
         public ProductsCategory? Category { get; set; }
         public StatusProduct? Status { get; set; }
+        public string? Search { get; set; }
     }
 }

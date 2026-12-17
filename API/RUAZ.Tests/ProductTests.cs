@@ -88,7 +88,7 @@ namespace RUAZ.Tests
             var products = new List<Product> { item };
 
             _productRepository
-                .Setup(r => r.GetPagedAsync(1, 100, ProductsCategory.Sportive, StatusProduct.Available))
+                .Setup(r => r.GetPagedAsync(1, 100, ProductsCategory.Sportive, StatusProduct.Available, null))
                 .ReturnsAsync((products, 1));
 
             var result = await _sut.GetAllAsync(new ProductFilterRequest
@@ -107,6 +107,36 @@ namespace RUAZ.Tests
             Assert.Equal(89.90m, result.Items[0].Price);
             Assert.Equal(3, result.Items[0].Stock);
             Assert.Equal(StatusProduct.Available, result.Items[0].Status);
+        }
+
+        [Fact]
+        public async Task GetAll_TrimsSearchTermAndForwardsToRepository()
+        {
+            var item = new Product
+            {
+                Id = Guid.NewGuid(),
+                Title = "Hoodie Concrete",
+                Category = ProductsCategory.Streetwear,
+                OwnerId = Guid.NewGuid(),
+                CreatedAt = DateTime.UtcNow
+            };
+            item.SetPrice(249.90m);
+            item.SetStock(4);
+
+            _productRepository
+                .Setup(r => r.GetPagedAsync(1, 10, null, null, "Hoodie"))
+                .ReturnsAsync((new List<Product> { item }, 1));
+
+            var result = await _sut.GetAllAsync(new ProductFilterRequest
+            {
+                Search = "  Hoodie  "
+            });
+
+            Assert.Single(result.Items);
+            Assert.Equal("Hoodie Concrete", result.Items[0].Title);
+            _productRepository.Verify(
+                r => r.GetPagedAsync(1, 10, null, null, "Hoodie"),
+                Times.Once);
         }
 
         [Fact]

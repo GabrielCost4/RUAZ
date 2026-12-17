@@ -6,4 +6,5 @@ export interface ProductFilterRequest {
   pageSize?: number;
   category?: ProductsCategory | null;
   status?: StatusProduct | null;
+  search?: string | null;
 }

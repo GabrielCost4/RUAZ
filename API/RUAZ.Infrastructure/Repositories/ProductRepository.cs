@@ -20,7 +20,8 @@ namespace RUAZ.Infrastructure.Repositories
             int page,
             int pageSize,
             ProductsCategory? category,
-            StatusProduct? status)
+            StatusProduct? status,
+            string? search = null)
         {
             var query = _context.Products.AsNoTracking().AsQueryable();
 
@@ -32,6 +33,12 @@ namespace RUAZ.Infrastructure.Repositories
             if (status.HasValue)
             {
                 query = query.Where(p => p.Status == status.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var pattern = $"%{EscapeLikePattern(search)}%";
+                query = query.Where(p => EF.Functions.ILike(p.Title, pattern, "\\"));
             }
 
             var totalCount = await query.CountAsync();
@@ -107,6 +114,14 @@ namespace RUAZ.Infrastructure.Repositories
                     .SetProperty(p => p.Status, StatusProduct.Available)
                     .SetProperty(p => p.UpdatedAt, now),
                     cancellationToken);
+        }
+
+        private static string EscapeLikePattern(string value)
+        {
+            return value
+                .Replace("\\", "\\\\")
+                .Replace("%", "\\%")
+                .Replace("_", "\\_");
         }
     }
 }

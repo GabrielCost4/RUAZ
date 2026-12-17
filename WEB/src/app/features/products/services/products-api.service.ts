@@ -28,6 +28,9 @@ export class ProductsApiService {
     if (filter.status !== undefined && filter.status !== null) {
       params = params.set('status', filter.status);
     }
+    if (filter.search?.trim()) {
+      params = params.set('search', filter.search.trim());
+    }
 
     return this.http.get<PagedResult<ProductResponse>>(this.baseUrl, { params });
   }
