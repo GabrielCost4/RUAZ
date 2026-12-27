@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -6,11 +7,13 @@ namespace RUAZ.API.Filters
 {
     public class ValidationActionFilter : IAsyncActionFilter
     {
+        private static readonly ConcurrentDictionary<Type, Type> ValidatorTypeCache = new();
+
         public async Task OnActionExecutionAsync(
             ActionExecutingContext context,
             ActionExecutionDelegate next)
         {
-            var failures = new List<(string PropertyName, string ErrorMessage)>();
+            List<(string PropertyName, string ErrorMessage)>? failures = null;
 
             foreach (var argument in context.ActionArguments.Values)
             {
@@ -30,6 +33,8 @@ namespace RUAZ.API.Filters
 
                 if (!result.IsValid)
                 {
+                    failures ??= [];
+
                     foreach (var error in result.Errors)
                     {
                         failures.Add((error.PropertyName, error.ErrorMessage));
@@ -37,7 +42,7 @@ namespace RUAZ.API.Filters
                 }
             }
 
-            if (failures.Count > 0)
+            if (failures is { Count: > 0 })
             {
                 var errors = failures
                     .GroupBy(f => f.PropertyName)
@@ -65,7 +70,10 @@ namespace RUAZ.API.Filters
 
             while (currentType is not null && currentType != typeof(object))
             {
-                var validatorType = typeof(IValidator<>).MakeGenericType(currentType);
+                var validatorType = ValidatorTypeCache.GetOrAdd(
+                    currentType,
+                    static type => typeof(IValidator<>).MakeGenericType(type));
+
                 if (services.GetService(validatorType) is IValidator validator)
                 {
                     return validator;

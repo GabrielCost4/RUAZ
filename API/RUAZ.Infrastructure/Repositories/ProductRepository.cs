@@ -10,10 +10,17 @@ namespace RUAZ.Infrastructure.Repositories
         AppDbContext _context
     ) : IProductRepository
     {
-        public async Task<Product?> GetByIdAsync(Guid id)
+        public async Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return await _context.Products
-                .FirstOrDefaultAsync(p => p.Id == id);
+                .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+        }
+
+        public async Task<Product?> GetByIdAsNoTrackingAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            return await _context.Products
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         }
 
         public async Task<(IReadOnlyList<Product> Items, int TotalCount)> GetPagedAsync(
@@ -21,7 +28,8 @@ namespace RUAZ.Infrastructure.Repositories
             int pageSize,
             ProductsCategory? category,
             StatusProduct? status,
-            string? search = null)
+            string? search = null,
+            CancellationToken cancellationToken = default)
         {
             var query = _context.Products.AsNoTracking().AsQueryable();
 
@@ -41,33 +49,33 @@ namespace RUAZ.Infrastructure.Repositories
                 query = query.Where(p => EF.Functions.ILike(p.Title, pattern, "\\"));
             }
 
-            var totalCount = await query.CountAsync();
+            var totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
                 .OrderByDescending(p => p.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
 
             return (items, totalCount);
         }
 
-        public async Task AddAsync(Product product)
+        public async Task AddAsync(Product product, CancellationToken cancellationToken = default)
         {
-            await _context.Products.AddAsync(product);
-            await _context.SaveChangesAsync();
+            await _context.Products.AddAsync(product, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
-        public async Task UpdateAsync(Product product)
+        public async Task UpdateAsync(Product product, CancellationToken cancellationToken = default)
         {
             _context.Products.Update(product);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
-        public async Task DeleteAsync(Product product)
+        public async Task DeleteAsync(Product product, CancellationToken cancellationToken = default)
         {
             _context.Products.Remove(product);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
         public async Task<IReadOnlyList<Product>> GetByIdsAsync(

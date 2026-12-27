@@ -11,7 +11,11 @@ namespace RUAZ.Application.Services
         IProductRepository productRepository
     )
     {
-        public async Task<ProductResponse> CreateAsync(CreateProductRequest request, Guid ownerId, string? imageUrl = null)
+        public async Task<ProductResponse> CreateAsync(
+            CreateProductRequest request,
+            Guid ownerId,
+            string? imageUrl = null,
+            CancellationToken cancellationToken = default)
         {
             var product = request.Adapt<CreateProductRequest, Product>();
             product.ImageUrl = imageUrl;
@@ -20,11 +24,13 @@ namespace RUAZ.Application.Services
             product.SetPrice(request.Price);
             product.SetStock(request.Stock);
 
-            await productRepository.AddAsync(product);
+            await productRepository.AddAsync(product, cancellationToken);
             return product.Adapt<ProductResponse>();
         }
 
-        public async Task<PagedResult<ProductResponse>> GetAllAsync(ProductFilterRequest filter)
+        public async Task<PagedResult<ProductResponse>> GetAllAsync(
+            ProductFilterRequest filter,
+            CancellationToken cancellationToken = default)
         {
             var page = filter.Page < 1 ? 1 : filter.Page;
             var pageSize = filter.PageSize switch
@@ -41,7 +47,8 @@ namespace RUAZ.Application.Services
                 pageSize,
                 filter.Category,
                 filter.Status,
-                search);
+                search,
+                cancellationToken);
 
             return new PagedResult<ProductResponse>
             {
@@ -52,15 +59,25 @@ namespace RUAZ.Application.Services
             };
         }
 
-        public async Task<ProductResponse> GetByIdAsync(Guid id)
+        public async Task<ProductResponse> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            var product = await GetExistingProductAsync(id);
+            var product = await productRepository.GetByIdAsNoTrackingAsync(id, cancellationToken);
+
+            if (product is null)
+            {
+                throw new NotFoundException("Produto não encontrado!");
+            }
+
             return product.Adapt<ProductResponse>();
         }
 
-        public async Task<ProductResponse> UpdateAsync(Guid id, UpdateProductRequest request, Guid currentUserId)
+        public async Task<ProductResponse> UpdateAsync(
+            Guid id,
+            UpdateProductRequest request,
+            Guid currentUserId,
+            CancellationToken cancellationToken = default)
         {
-            var product = await GetExistingProductAsync(id);
+            var product = await GetExistingProductAsync(id, cancellationToken);
 
             if (product.OwnerId != currentUserId)
             {
@@ -78,13 +95,17 @@ namespace RUAZ.Application.Services
             product.SetStock(request.Stock);
             product.UpdatedAt = DateTime.UtcNow;
 
-            await productRepository.UpdateAsync(product);
+            await productRepository.UpdateAsync(product, cancellationToken);
             return product.Adapt<ProductResponse>();
         }
 
-        public async Task DeleteAsync(Guid id, Guid currentUserId, TypeActivity currentUserRole)
+        public async Task DeleteAsync(
+            Guid id,
+            Guid currentUserId,
+            TypeActivity currentUserRole,
+            CancellationToken cancellationToken = default)
         {
-            var product = await GetExistingProductAsync(id);
+            var product = await GetExistingProductAsync(id, cancellationToken);
 
             var isOwner = product.OwnerId == currentUserId;
             var isAdmin = currentUserRole == TypeActivity.Admin;
@@ -94,12 +115,12 @@ namespace RUAZ.Application.Services
                 throw new ForbiddenException("Você não tem permissão para excluir este produto.");
             }
 
-            await productRepository.DeleteAsync(product);
+            await productRepository.DeleteAsync(product, cancellationToken);
         }
 
-        private async Task<Product> GetExistingProductAsync(Guid id)
+        private async Task<Product> GetExistingProductAsync(Guid id, CancellationToken cancellationToken)
         {
-            var product = await productRepository.GetByIdAsync(id);
+            var product = await productRepository.GetByIdAsync(id, cancellationToken);
 
             if (product is null)
             {

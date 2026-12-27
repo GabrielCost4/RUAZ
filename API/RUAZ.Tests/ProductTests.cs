@@ -25,8 +25,8 @@ namespace RUAZ.Tests
             Product? saved = null;
 
             _productRepository
-                .Setup(r => r.AddAsync(It.IsAny<Product>()))
-                .Callback<Product>(p => saved = p)
+                .Setup(r => r.AddAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()))
+                .Callback<Product, CancellationToken>((p, _) => saved = p)
                 .Returns(Task.CompletedTask);
 
             var result = await _sut.CreateAsync(new CreateProductRequest
@@ -46,7 +46,7 @@ namespace RUAZ.Tests
             Assert.Equal(StatusProduct.Available, saved.Status);
             Assert.Equal(StatusProduct.Available, result.Status);
             Assert.Equal(ownerId, result.OwnerId);
-            _productRepository.Verify(r => r.AddAsync(It.IsAny<Product>()), Times.Once);
+            _productRepository.Verify(r => r.AddAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -55,7 +55,7 @@ namespace RUAZ.Tests
             var ownerId = Guid.NewGuid();
 
             _productRepository
-                .Setup(r => r.AddAsync(It.IsAny<Product>()))
+                .Setup(r => r.AddAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
 
             var result = await _sut.CreateAsync(new CreateProductRequest
@@ -88,7 +88,7 @@ namespace RUAZ.Tests
             var products = new List<Product> { item };
 
             _productRepository
-                .Setup(r => r.GetPagedAsync(1, 100, ProductsCategory.Sportive, StatusProduct.Available, null))
+                .Setup(r => r.GetPagedAsync(1, 100, ProductsCategory.Sportive, StatusProduct.Available, null, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((products, 1));
 
             var result = await _sut.GetAllAsync(new ProductFilterRequest
@@ -124,7 +124,7 @@ namespace RUAZ.Tests
             item.SetStock(4);
 
             _productRepository
-                .Setup(r => r.GetPagedAsync(1, 10, null, null, "Hoodie"))
+                .Setup(r => r.GetPagedAsync(1, 10, null, null, "Hoodie", It.IsAny<CancellationToken>()))
                 .ReturnsAsync((new List<Product> { item }, 1));
 
             var result = await _sut.GetAllAsync(new ProductFilterRequest
@@ -135,7 +135,7 @@ namespace RUAZ.Tests
             Assert.Single(result.Items);
             Assert.Equal("Hoodie Concrete", result.Items[0].Title);
             _productRepository.Verify(
-                r => r.GetPagedAsync(1, 10, null, null, "Hoodie"),
+                r => r.GetPagedAsync(1, 10, null, null, "Hoodie", It.IsAny<CancellationToken>()),
                 Times.Once);
         }
 
@@ -154,7 +154,7 @@ namespace RUAZ.Tests
             product.SetStock(2);
 
             _productRepository
-                .Setup(r => r.GetByIdAsync(id))
+                .Setup(r => r.GetByIdAsNoTrackingAsync(id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(product);
 
             var result = await _sut.GetByIdAsync(id);
@@ -171,7 +171,7 @@ namespace RUAZ.Tests
         {
             var id = Guid.NewGuid();
             _productRepository
-                .Setup(r => r.GetByIdAsync(id))
+                .Setup(r => r.GetByIdAsNoTrackingAsync(id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((Product?)null);
 
             await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetByIdAsync(id));
@@ -194,10 +194,10 @@ namespace RUAZ.Tests
             product.SetStock(5);
 
             _productRepository
-                .Setup(r => r.GetByIdAsync(product.Id))
+                .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(product);
             _productRepository
-                .Setup(r => r.UpdateAsync(product))
+                .Setup(r => r.UpdateAsync(product, It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
 
             var result = await _sut.UpdateAsync(product.Id, new UpdateProductRequest
@@ -216,7 +216,7 @@ namespace RUAZ.Tests
             Assert.Equal(StatusProduct.Exhausted, result.Status);
             Assert.Equal("https://cdn.ruaz.dev/products/antigo.png", result.ImageUrl);
             Assert.NotNull(result.UpdatedAt);
-            _productRepository.Verify(r => r.UpdateAsync(product), Times.Once);
+            _productRepository.Verify(r => r.UpdateAsync(product, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -232,7 +232,7 @@ namespace RUAZ.Tests
             };
 
             _productRepository
-                .Setup(r => r.GetByIdAsync(product.Id))
+                .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(product);
 
             await Assert.ThrowsAsync<ForbiddenException>(() =>
@@ -244,7 +244,7 @@ namespace RUAZ.Tests
                     Category = ProductsCategory.Fashion
                 }, otherUserId));
 
-            _productRepository.Verify(r => r.UpdateAsync(It.IsAny<Product>()), Times.Never);
+            _productRepository.Verify(r => r.UpdateAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [Fact]
@@ -252,7 +252,7 @@ namespace RUAZ.Tests
         {
             var id = Guid.NewGuid();
             _productRepository
-                .Setup(r => r.GetByIdAsync(id))
+                .Setup(r => r.GetByIdAsync(id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((Product?)null);
 
             await Assert.ThrowsAsync<NotFoundException>(() =>
@@ -277,15 +277,15 @@ namespace RUAZ.Tests
             };
 
             _productRepository
-                .Setup(r => r.GetByIdAsync(product.Id))
+                .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(product);
             _productRepository
-                .Setup(r => r.DeleteAsync(product))
+                .Setup(r => r.DeleteAsync(product, It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
 
             await _sut.DeleteAsync(product.Id, ownerId, TypeActivity.User);
 
-            _productRepository.Verify(r => r.DeleteAsync(product), Times.Once);
+            _productRepository.Verify(r => r.DeleteAsync(product, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -301,15 +301,15 @@ namespace RUAZ.Tests
             };
 
             _productRepository
-                .Setup(r => r.GetByIdAsync(product.Id))
+                .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(product);
             _productRepository
-                .Setup(r => r.DeleteAsync(product))
+                .Setup(r => r.DeleteAsync(product, It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
 
             await _sut.DeleteAsync(product.Id, adminId, TypeActivity.Admin);
 
-            _productRepository.Verify(r => r.DeleteAsync(product), Times.Once);
+            _productRepository.Verify(r => r.DeleteAsync(product, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Theory]
@@ -327,13 +327,13 @@ namespace RUAZ.Tests
             };
 
             _productRepository
-                .Setup(r => r.GetByIdAsync(product.Id))
+                .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(product);
 
             await Assert.ThrowsAsync<ForbiddenException>(() =>
                 _sut.DeleteAsync(product.Id, otherId, role));
 
-            _productRepository.Verify(r => r.DeleteAsync(It.IsAny<Product>()), Times.Never);
+            _productRepository.Verify(r => r.DeleteAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [Fact]
@@ -341,7 +341,7 @@ namespace RUAZ.Tests
         {
             var id = Guid.NewGuid();
             _productRepository
-                .Setup(r => r.GetByIdAsync(id))
+                .Setup(r => r.GetByIdAsync(id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((Product?)null);
 
             await Assert.ThrowsAsync<NotFoundException>(() =>

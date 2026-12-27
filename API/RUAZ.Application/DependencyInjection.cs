@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using RUAZ.Application.Observability;
 using RUAZ.Application.Services;
 using RUAZ.Application.Validators;
 
@@ -9,6 +10,8 @@ namespace RUAZ.Application
     {
         public static IServiceCollection AddApplication(this IServiceCollection services)
         {
+            services.AddSingleton<RuazMetrics>();
+
             services.AddScoped<AuthService>();
             services.AddScoped<RegisterService>();
             services.AddScoped<ProductService>();

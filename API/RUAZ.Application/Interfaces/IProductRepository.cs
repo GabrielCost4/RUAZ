@@ -5,16 +5,18 @@ namespace RUAZ.Application.Interfaces
 {
     public interface IProductRepository
     {
-        Task<Product?> GetByIdAsync(Guid id);
+        Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+        Task<Product?> GetByIdAsNoTrackingAsync(Guid id, CancellationToken cancellationToken = default);
         Task<(IReadOnlyList<Product> Items, int TotalCount)> GetPagedAsync(
             int page,
             int pageSize,
             ProductsCategory? category,
             StatusProduct? status,
-            string? search = null);
-        Task AddAsync(Product product);
-        Task UpdateAsync(Product product);
-        Task DeleteAsync(Product product);
+            string? search = null,
+            CancellationToken cancellationToken = default);
+        Task AddAsync(Product product, CancellationToken cancellationToken = default);
+        Task UpdateAsync(Product product, CancellationToken cancellationToken = default);
+        Task DeleteAsync(Product product, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<Product>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
         Task<bool> TryDecreaseStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default);
         Task IncreaseStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default);

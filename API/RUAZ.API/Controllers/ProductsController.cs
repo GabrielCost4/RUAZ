@@ -15,37 +15,45 @@ namespace RUAZ.API.Controllers
     ) : SocialControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<PagedResult<ProductResponse>>> GetAll([FromQuery] ProductFilterRequest filter)
+        public async Task<ActionResult<PagedResult<ProductResponse>>> GetAll(
+            [FromQuery] ProductFilterRequest filter,
+            CancellationToken cancellationToken)
         {
-            var result = await productService.GetAllAsync(filter);
+            var result = await productService.GetAllAsync(filter, cancellationToken);
             return Ok(result);
         }
 
         [HttpGet("{id:guid}")]
-        public async Task<ActionResult<ProductResponse>> GetById(Guid id)
+        public async Task<ActionResult<ProductResponse>> GetById(Guid id, CancellationToken cancellationToken)
         {
-            var result = await productService.GetByIdAsync(id);
+            var result = await productService.GetByIdAsync(id, cancellationToken);
             return Ok(result);
         }
 
         [HttpPost]
-        public async Task<ActionResult<ProductResponse>> Create([FromForm] CreateProductFormRequest request)
+        [RequestSizeLimit(5 * 1024 * 1024)]
+        public async Task<ActionResult<ProductResponse>> Create(
+            [FromForm] CreateProductFormRequest request,
+            CancellationToken cancellationToken)
         {
-            var created = await productService.CreateAsync(request, UserId);
+            var created = await productService.CreateAsync(request, UserId, cancellationToken: cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
         [HttpPut("{id:guid}")]
-        public async Task<ActionResult<ProductResponse>> Update(Guid id, UpdateProductRequest request)
+        public async Task<ActionResult<ProductResponse>> Update(
+            Guid id,
+            UpdateProductRequest request,
+            CancellationToken cancellationToken)
         {
-            var updated = await productService.UpdateAsync(id, request, UserId);
+            var updated = await productService.UpdateAsync(id, request, UserId, cancellationToken);
             return Ok(updated);
         }
 
         [HttpDelete("{id:guid}")]
-        public async Task<IActionResult> Delete(Guid id)
+        public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
         {
-            await productService.DeleteAsync(id, UserId, UserRole);
+            await productService.DeleteAsync(id, UserId, UserRole, cancellationToken);
             return NoContent();
         }
     }

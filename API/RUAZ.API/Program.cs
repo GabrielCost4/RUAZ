@@ -9,7 +9,8 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddApiAuthentication(builder.Configuration)
     .AddApiAuthorization()
-    .AddApiPresentation(builder.Configuration);
+    .AddApiPresentation(builder.Configuration)
+    .AddApiObservability(builder.Configuration);
 
 // Pipeline - (Ações da aplicação ao receber requisições)
 var app = builder.Build();
@@ -24,6 +25,7 @@ app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();

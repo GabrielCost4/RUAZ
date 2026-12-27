@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using RUAZ.Application.Interfaces;
+using RUAZ.Application.Observability;
 using RUAZ.Domain.Entities;
 using RUAZ.Domain.Enums;
 
@@ -9,7 +11,8 @@ namespace RUAZ.Application.Services
         IOrderRepository orderRepository,
         IProductRepository productRepository,
         INotificationRepository notificationRepository,
-        IUnitOfWork unitOfWork
+        IUnitOfWork unitOfWork,
+        RuazMetrics? metrics = null
     )
     {
         private const int MaxAttempts = 5;
@@ -18,23 +21,40 @@ namespace RUAZ.Application.Services
             int batchSize = 10,
             CancellationToken cancellationToken = default)
         {
-            return await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            var startedAt = Stopwatch.GetTimestamp();
+            var processedCount = 0;
+
+            try
             {
-                var now = DateTime.UtcNow;
-                var pendingItems = await orderDispatchRepository.DequeuePendingBatchAsync(batchSize, now, ct);
-
-                if (pendingItems.Count == 0)
+                processedCount = await unitOfWork.ExecuteInTransactionAsync(async ct =>
                 {
-                    return 0;
-                }
+                    var now = DateTime.UtcNow;
+                    var pendingItems = await orderDispatchRepository.DequeuePendingBatchAsync(batchSize, now, ct);
 
-                foreach (var dispatchItem in pendingItems)
+                    if (pendingItems.Count == 0)
+                    {
+                        return 0;
+                    }
+
+                    foreach (var dispatchItem in pendingItems)
+                    {
+                        await ProcessItemAsync(dispatchItem, ct);
+                    }
+
+                    return pendingItems.Count;
+                }, cancellationToken);
+
+                return processedCount;
+            }
+            finally
+            {
+                if (processedCount > 0)
                 {
-                    await ProcessItemAsync(dispatchItem, ct);
+                    metrics?.RecordDispatchBatchDuration(
+                        Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds,
+                        processedCount);
                 }
-
-                return pendingItems.Count;
-            }, cancellationToken);
+            }
         }
 
         private async Task ProcessItemAsync(OrderDispatchItem dispatchItem, CancellationToken cancellationToken)
@@ -47,6 +67,7 @@ namespace RUAZ.Application.Services
                 {
                     dispatchItem.MarkCompleted(DateTime.UtcNow);
                     await orderDispatchRepository.UpdateAsync(dispatchItem, cancellationToken);
+                    metrics?.RecordDispatchItemProcessed("skipped");
                     return;
                 }
 
@@ -89,6 +110,7 @@ namespace RUAZ.Application.Services
 
                 dispatchItem.MarkCompleted(DateTime.UtcNow);
                 await orderDispatchRepository.UpdateAsync(dispatchItem, cancellationToken);
+                metrics?.RecordDispatchItemProcessed("completed");
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -98,6 +120,7 @@ namespace RUAZ.Application.Services
             {
                 dispatchItem.RegisterFailure(ex.Message, DateTime.UtcNow, MaxAttempts);
                 await orderDispatchRepository.UpdateAsync(dispatchItem, cancellationToken);
+                metrics?.RecordDispatchItemProcessed("failed");
             }
         }
     }

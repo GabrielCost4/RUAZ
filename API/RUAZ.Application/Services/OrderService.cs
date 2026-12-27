@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using RUAZ.Application.Contracts;
 using RUAZ.Application.ExceptionsAPI;
 using RUAZ.Application.Interfaces;
+using RUAZ.Application.Observability;
 using RUAZ.Domain.Entities;
 using RUAZ.Domain.Enums;
 
@@ -11,7 +13,8 @@ namespace RUAZ.Application.Services
         IProductRepository productRepository,
         IOrderDispatchRepository orderDispatchRepository,
         IOrderDispatchSignal orderDispatchSignal,
-        IUnitOfWork unitOfWork
+        IUnitOfWork unitOfWork,
+        RuazMetrics? metrics = null
     )
     {
         public async Task<OrderResponse> CreateAsync(
@@ -44,41 +47,52 @@ namespace RUAZ.Application.Services
                 .ToList();
 
             var productIds = consolidatedItems.Select(i => i.ProductId).ToList();
+            var startedAt = Stopwatch.GetTimestamp();
 
-            var response = await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            OrderResponse response;
+            try
             {
-                var products = await productRepository.GetByIdsAsync(productIds, ct);
-                var productsById = products.ToDictionary(p => p.Id);
-
-                foreach (var productId in productIds)
+                response = await unitOfWork.ExecuteInTransactionAsync(async ct =>
                 {
-                    if (!productsById.ContainsKey(productId))
+                    var products = await productRepository.GetByIdsAsync(productIds, ct);
+                    var productsById = products.ToDictionary(p => p.Id);
+
+                    foreach (var productId in productIds)
                     {
-                        throw new NotFoundException($"Produto {productId} não encontrado.");
-                    }
-                }
-
-                var now = DateTime.UtcNow;
-                var order = new Order(userId, now);
-
-                foreach (var item in consolidatedItems)
-                {
-                    var product = productsById[item.ProductId];
-                    var debited = await productRepository.TryDecreaseStockAsync(item.ProductId, item.Quantity, ct);
-
-                    if (!debited)
-                    {
-                        throw new ConflictException($"Estoque insuficiente para o produto '{product.Title}'.");
+                        if (!productsById.ContainsKey(productId))
+                        {
+                            throw new NotFoundException($"Produto {productId} não encontrado.");
+                        }
                     }
 
-                    order.AddItem(product.Id, product.Title, item.Quantity, product.Price, now);
-                }
+                    var now = DateTime.UtcNow;
+                    var order = new Order(userId, now);
 
-                await orderRepository.AddAsync(order, ct);
-                await orderDispatchRepository.AddAsync(new OrderDispatchItem(order.Id, now), ct);
-                return ToResponse(order);
-            }, cancellationToken);
+                    foreach (var item in consolidatedItems)
+                    {
+                        var product = productsById[item.ProductId];
+                        var debited = await productRepository.TryDecreaseStockAsync(item.ProductId, item.Quantity, ct);
 
+                        if (!debited)
+                        {
+                            metrics?.RecordStockConflict();
+                            throw new ConflictException($"Estoque insuficiente para o produto '{product.Title}'.");
+                        }
+
+                        order.AddItem(product.Id, product.Title, item.Quantity, product.Price, now);
+                    }
+
+                    await orderRepository.AddAsync(order, ct);
+                    await orderDispatchRepository.AddAsync(new OrderDispatchItem(order.Id, now), ct);
+                    return ToResponse(order);
+                }, cancellationToken);
+            }
+            finally
+            {
+                metrics?.RecordOrderTransactionDuration("create", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+            }
+
+            metrics?.RecordOrderCreated();
             orderDispatchSignal.Notify();
             return response;
         }
@@ -131,28 +145,41 @@ namespace RUAZ.Application.Services
             TypeActivity currentUserRole,
             CancellationToken cancellationToken = default)
         {
-            return await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            var startedAt = Stopwatch.GetTimestamp();
+
+            OrderResponse response;
+            try
             {
-                var order = await orderRepository.GetByIdForUpdateAsync(id, ct)
-                    ?? throw new NotFoundException("Pedido não encontrado.");
-
-                EnsureAccess(order, currentUserId, currentUserRole, "Você não tem permissão para cancelar este pedido.");
-
-                if (order.Status == StatusOrder.Cancelled)
+                response = await unitOfWork.ExecuteInTransactionAsync(async ct =>
                 {
-                    throw new ConflictException("Este pedido já foi cancelado.");
-                }
+                    var order = await orderRepository.GetByIdForUpdateAsync(id, ct)
+                        ?? throw new NotFoundException("Pedido não encontrado.");
 
-                order.Cancel(DateTime.UtcNow);
+                    EnsureAccess(order, currentUserId, currentUserRole, "Você não tem permissão para cancelar este pedido.");
 
-                foreach (var item in order.Items.OrderBy(i => i.ProductId))
-                {
-                    await productRepository.IncreaseStockAsync(item.ProductId, item.Quantity, ct);
-                }
+                    if (order.Status == StatusOrder.Cancelled)
+                    {
+                        throw new ConflictException("Este pedido já foi cancelado.");
+                    }
 
-                await orderRepository.UpdateAsync(order, ct);
-                return ToResponse(order);
-            }, cancellationToken);
+                    order.Cancel(DateTime.UtcNow);
+
+                    foreach (var item in order.Items.OrderBy(i => i.ProductId))
+                    {
+                        await productRepository.IncreaseStockAsync(item.ProductId, item.Quantity, ct);
+                    }
+
+                    await orderRepository.UpdateAsync(order, ct);
+                    return ToResponse(order);
+                }, cancellationToken);
+            }
+            finally
+            {
+                metrics?.RecordOrderTransactionDuration("cancel", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+            }
+
+            metrics?.RecordOrderCancelled();
+            return response;
         }
 
         private static void EnsureAccess(Order order, Guid currentUserId, TypeActivity currentUserRole, string errorMessage)
