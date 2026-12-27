@@ -111,7 +111,7 @@ export class ThemeStore {
     overlay.style.inset = '0';
     overlay.style.pointerEvents = 'none';
     overlay.style.zIndex = '9999';
-    overlay.style.backgroundColor = theme === 'dark' ? '#0b0b0d' : '#f4f4ef';
+    overlay.style.backgroundColor = theme === 'dark' ? '#0a0a0b' : '#eae0ce';
     document.body.appendChild(overlay);
 
     const animation = overlay.animate(
