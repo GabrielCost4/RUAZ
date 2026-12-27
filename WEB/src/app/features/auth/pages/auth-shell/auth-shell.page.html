@@ -1,0 +1,38 @@
+<section
+  class="auth-stage relative h-screen min-h-[640px] w-full overflow-hidden bg-[#090909] text-[#f5f2eb]"
+  [class.is-register]="isRegister()"
+>
+  <div class="auth-visual-layer pointer-events-none absolute inset-0" aria-hidden="true">
+    <img
+      src="images/login-bg.jpg"
+      alt=""
+      class="auth-bg absolute inset-0 h-full w-full object-cover md:object-fill"
+    />
+
+    <img
+      src="images/login-model.png"
+      alt=""
+      class="auth-model absolute bottom-0 left-0 hidden h-[94%] w-auto max-w-none select-none object-contain object-left-bottom md:block"
+    />
+  </div>
+
+  <div
+    class="auth-vertical-wrap pointer-events-none absolute left-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-4 lg:flex"
+    aria-hidden="true"
+  >
+    <span class="auth-vertical-label font-mono text-[10px] font-semibold tracking-[0.42em] text-[#f5f2eb]/70">
+      STREETWEAR
+    </span>
+    <span class="h-14 w-px bg-[#f5f2eb]/35"></span>
+  </div>
+
+  <div class="relative z-10 mx-auto flex h-full max-w-7xl items-center px-6 py-8 sm:px-10">
+    <div class="auth-form-track flex w-full items-center">
+      <div class="auth-form-pane mx-auto w-full max-w-[400px] lg:mx-0 lg:w-1/2 lg:max-w-none lg:px-8">
+        <div class="mx-auto w-full max-w-[390px]">
+          <router-outlet />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

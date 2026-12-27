@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
 import { NavbarComponent } from './shared/components/navbar/navbar.component';
 
 @Component({
@@ -8,4 +10,16 @@ import { NavbarComponent } from './shared/components/navbar/navbar.component';
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {}
+export class App {
+  private readonly router = inject(Router);
+
+  readonly isAuthRoute = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+      startWith(this.router.url),
+      map((url) => url.startsWith('/auth'))
+    ),
+    { initialValue: this.router.url.startsWith('/auth') }
+  );
+}

@@ -1,0 +1,145 @@
+<div class="auth-panel-enter w-full">
+  <div class="mb-7 flex items-center gap-4">
+    <span class="font-mono text-[10px] font-medium uppercase tracking-[0.34em] text-[#f5f2eb]/70 sm:text-[11px]">
+      MODA &nbsp;/&nbsp; CULTURA &nbsp;/&nbsp; RUA
+    </span>
+    <span class="h-px flex-1 bg-[#f5f2eb]/30" aria-hidden="true"></span>
+  </div>
+
+  <div class="w-full">
+    <h1 class="w-full font-display text-[2.1rem] font-extrabold italic uppercase leading-[0.95] tracking-tight text-[#f5f2eb] sm:text-[2.55rem]">
+      <span class="block whitespace-nowrap">ENTRE NA</span>
+      <span class="block whitespace-nowrap">
+        SUA
+        <span class="relative inline-block">
+          CONTA
+          <svg
+            viewBox="0 0 180 18"
+            fill="none"
+            aria-hidden="true"
+            class="absolute -bottom-2 right-0 w-[62%]"
+          >
+            <path
+              d="M4 13C56 5 118 4 176 7"
+              stroke="#e51a14"
+              stroke-width="5.5"
+              stroke-linecap="round"
+            />
+          </svg>
+        </span>
+      </span>
+    </h1>
+  </div>
+
+  @if (errorMessage()) {
+    <div role="alert" class="mt-7 rounded-md border border-[#e51a14]/70 bg-[#e51a14]/15 px-4 py-3 text-xs font-medium text-[#ffd6d4]">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (forgotNotice()) {
+    <div role="status" class="mt-7 rounded-md border border-[#f5f2eb]/25 bg-[#f5f2eb]/10 px-4 py-3 text-xs text-[#f5f2eb]/90">
+      {{ forgotNotice() }}
+    </div>
+  }
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    [class.login-shake]="shakeForm()"
+    class="mt-9 space-y-4"
+  >
+    <div>
+      <label for="email" class="sr-only">Seu e-mail</label>
+      <div class="relative">
+        <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#f5f2eb]/65" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M3 7l9 6 9-6" />
+          </svg>
+        </span>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          placeholder="Seu e-mail"
+          class="h-13 w-full rounded-lg border border-[#f5f2eb]/25 bg-[#0c0c0c]/75 pl-12 pr-4 text-sm text-[#f5f2eb] placeholder:text-[#f5f2eb]/45 transition-colors focus:border-[#e51a14] focus:bg-[#111111] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]/40"
+        />
+      </div>
+    </div>
+
+    <div>
+      <label for="password" class="sr-only">Sua senha</label>
+      <div class="relative">
+        <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#f5f2eb]/65" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </span>
+        <input
+          id="password"
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="Sua senha"
+          class="h-13 w-full rounded-lg border border-[#f5f2eb]/25 bg-[#0c0c0c]/75 pl-12 pr-12 text-sm text-[#f5f2eb] placeholder:text-[#f5f2eb]/45 transition-colors focus:border-[#e51a14] focus:bg-[#111111] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]/40"
+        />
+        <button
+          type="button"
+          (click)="togglePasswordVisibility()"
+          [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+          class="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer p-1 text-[#f5f2eb]/65 transition-colors hover:text-[#f5f2eb] focus-visible:outline-none focus-visible:text-[#e51a14]"
+        >
+          @if (showPassword()) {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C7 20 2.73 16.11 1 12c.74-1.73 1.88-3.32 3.31-4.63" />
+              <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c5 0 9.27 3.89 11 8a11.77 11.77 0 0 1-2.16 3.19" />
+              <path d="M1 1l22 22" />
+            </svg>
+          } @else {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          }
+        </button>
+      </div>
+    </div>
+
+    <div class="flex justify-end pt-0.5">
+      <button
+        type="button"
+        (click)="onForgotPassword()"
+        class="cursor-pointer text-xs font-medium text-[#f5f2eb]/80 transition-colors hover:text-[#f5f2eb] focus-visible:outline-none focus-visible:underline"
+      >
+        Esqueci minha senha
+      </button>
+    </div>
+
+    <button
+      type="submit"
+      [disabled]="loading()"
+      class="group mt-2 flex h-13 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-[#e51a14] px-6 text-sm font-bold tracking-wide text-[#f5f2eb] shadow-[0_8px_24px_rgba(229,26,20,0.35)] transition-all duration-150 hover:bg-[#f0221c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5f2eb] disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      @if (loading()) {
+        <app-animate-icon name="loader" [size]="17" />
+        Entrando...
+      } @else {
+        <span>Entrar</span>
+        <app-animate-icon name="arrow-right" [size]="17" />
+      }
+    </button>
+  </form>
+
+  <div class="mt-7 border-t border-[#f5f2eb]/15 pt-6 text-center text-sm text-[#f5f2eb]/65">
+    Ainda não tem conta?
+    <a
+      routerLink="/auth/register"
+      class="ml-1.5 font-bold text-[#e51a14] transition-colors hover:text-[#ff3b30] focus-visible:outline-none focus-visible:underline"
+    >
+      Criar conta
+    </a>
+  </div>
+</div>

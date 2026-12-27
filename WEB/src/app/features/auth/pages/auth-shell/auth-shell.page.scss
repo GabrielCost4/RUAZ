@@ -1,0 +1,50 @@
+:host {
+  display: block;
+}
+
+.auth-visual-layer {
+  transform: scaleX(1);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.auth-stage.is-register .auth-visual-layer {
+  transform: scaleX(-1);
+}
+
+.auth-vertical-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.auth-vertical-wrap {
+  transition: left 680ms cubic-bezier(0.22, 1, 0.36, 1), right 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-stage.is-register .auth-vertical-wrap {
+  left: auto;
+  right: 1.25rem;
+}
+
+.auth-form-pane {
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (min-width: 1024px) {
+  .auth-form-pane {
+    transform: translateX(100%);
+  }
+
+  .auth-stage.is-register .auth-form-pane {
+    transform: translateX(0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-visual-layer,
+  .auth-vertical-wrap,
+  .auth-form-pane {
+    transition: none;
+  }
+}
