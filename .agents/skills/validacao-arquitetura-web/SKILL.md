@@ -73,6 +73,7 @@ Regras de dependência entre pastas:
 
 - **Dentro de cada feature, mantenha `components/` (e/ou `pages/`) separados de `services/`.**
 - **Componentes (`standalone`):**
+  - **Arquivos separados obrigatórios (`.ts`, `.html` e `.scss`/`.css`):** toda página e componente Angular deve possuir seu próprio arquivo de template (`.html` via `templateUrl`), seu próprio arquivo de estilo (`.scss` ou `.css` via `styleUrl`) e sua classe lógica (`.ts`). **É proibido usar `template` ou `styles` inline dentro do `.ts`.**
   - Focados exclusivamente em apresentação, interação do usuário, formulários e controle de estados de tela (`loading`, sucesso, ausência de dados e erro) usando Signals do Angular.
   - Consomem services HTTP e `SessionStore`, mas **nunca** usam `HttpClient` diretamente nem montam URLs da API.
 - **Services (`features/<feature>/services/*.service.ts`):**
@@ -148,6 +149,7 @@ Regras de dependência entre pastas:
 ## 9. Critérios Objetivos de Aprovação
 
 - [ ] Estrutura Feature-Based respeitada (`core/`, `shared/`, `features/<feature>/`, `environments/`).
+- [ ] Toda página e componente possui arquivos separados `.ts`, `.html` (`templateUrl`) e `.scss`/`.css` (`styleUrl`), sem `template` ou `styles` inline.
 - [ ] Dentro das features, componentes estão separados de services.
 - [ ] Services utilizam exclusivamente `HttpClient` para chamadas à API (sem lógica de UI ou sessão).
 - [ ] URL base da API está centralizada em `WEB/src/environments/`, sem URLs hardcoded.
