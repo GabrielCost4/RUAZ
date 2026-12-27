@@ -24,6 +24,12 @@ export const routes: Routes = [
       import('./features/notifications/notifications.routes').then((m) => m.NOTIFICATIONS_ROUTES),
   },
   {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadChildren: () =>
+      import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
+  },
+  {
     path: '',
     pathMatch: 'full',
     redirectTo: 'products',
