@@ -114,106 +114,113 @@
   </div>
 
   <div #catalogSection id="catalog" class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          (click)="setCategory(null)"
-          [class]="
-            selectedCategory() === null
-              ? 'border-chalk bg-chalk text-asphalt'
-              : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
-          "
-          class="h-9 cursor-pointer rounded-full border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
-        >
-          Todos
-        </button>
-        <button
-          type="button"
-          (click)="setCategory(categories.Streetwear)"
-          [class]="
-            selectedCategory() === categories.Streetwear
-              ? 'border-chalk bg-chalk text-asphalt'
-              : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
-          "
-          class="h-9 cursor-pointer rounded-full border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
-        >
-          Streetwear
-        </button>
-        <button
-          type="button"
-          (click)="setCategory(categories.Fashion)"
-          [class]="
-            selectedCategory() === categories.Fashion
-              ? 'border-chalk bg-chalk text-asphalt'
-              : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
-          "
-          class="h-9 cursor-pointer rounded-full border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
-        >
-          Fashion
-        </button>
-        <button
-          type="button"
-          (click)="setCategory(categories.Sportive)"
-          [class]="
-            selectedCategory() === categories.Sportive
-              ? 'border-chalk bg-chalk text-asphalt'
-              : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
-          "
-          class="h-9 cursor-pointer rounded-full border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
-        >
-          Sportive
-        </button>
-
-        @if (searchQuery()) {
+    <div class="space-y-5">
+      <div class="ruaz-no-scrollbar flex w-full gap-4 overflow-x-auto px-2 pt-2 pb-7 lg:grid lg:grid-cols-9 lg:gap-4 lg:overflow-visible lg:px-0">
+        @for (cat of categoryOptions; track cat.label; let i = $index) {
           <button
             type="button"
-            (click)="clearSearch()"
-            class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#e51a14]/60 bg-[#e51a14]/10 px-3.5 font-mono text-[11px] font-semibold text-chalk transition-colors hover:bg-[#e51a14]/20"
+            (click)="setCategory(cat.value)"
+            [class.is-active]="selectedCategory() === cat.value"
+            class="ruaz-category-item group relative flex shrink-0 cursor-pointer flex-col items-center focus-visible:outline-none"
           >
-            <span>"{{ searchQuery() }}"</span>
-            <app-animate-icon name="x" [size]="12" />
+            <span class="ruaz-category-visual relative block h-24 w-24 lg:h-auto lg:w-full lg:aspect-square">
+              <span class="ruaz-stain-bubble relative flex h-full w-full items-center justify-center overflow-hidden">
+                @if (cat.imageUrl) {
+                  <img
+                    [src]="cat.imageUrl"
+                    [alt]="cat.label"
+                    loading="lazy"
+                    class="h-full w-full object-cover"
+                  />
+                } @else {
+                  <span class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slab/90 via-concrete to-asphalt">
+                    <span class="font-display text-sm font-extrabold uppercase tracking-wider text-chalk/55 transition-colors group-hover:text-chalk">
+                      {{ cat.short }}
+                    </span>
+                  </span>
+                }
+              </span>
+
+              <svg
+                viewBox="0 0 160 160"
+                aria-hidden="true"
+                class="ruaz-curved-label pointer-events-none absolute -inset-[18%] h-[136%] w-[136%] overflow-visible"
+              >
+                <defs>
+                  <path
+                    [attr.id]="'ruaz-cat-arc-' + i"
+                    d="M 8,80 A 72,72 0 0,0 152,80"
+                  />
+                </defs>
+                <text class="ruaz-curved-label-text">
+                  <textPath
+                    [attr.href]="'#ruaz-cat-arc-' + i"
+                    startOffset="50%"
+                    text-anchor="middle"
+                  >
+                    {{ cat.label }}
+                  </textPath>
+                </text>
+              </svg>
+            </span>
+
+            <span class="sr-only">{{ cat.label }}</span>
           </button>
         }
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-        <button
-          type="button"
-          (click)="setStatus(null)"
-          [class]="
-            selectedStatus() === null
-              ? 'border-chalk/70 bg-concrete text-chalk'
-              : 'border-grind bg-transparent text-muted hover:border-chalk/40 hover:text-chalk'
-          "
-          class="h-9 cursor-pointer rounded-full border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
-        >
-          Qualquer status
-        </button>
-        <button
-          type="button"
-          (click)="setStatus(statuses.Available)"
-          [class]="
-            selectedStatus() === statuses.Available
-              ? 'border-chalk/70 bg-concrete text-chalk'
-              : 'border-grind bg-transparent text-muted hover:border-chalk/40 hover:text-chalk'
-          "
-          class="h-9 cursor-pointer rounded-full border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
-        >
-          Disponíveis
-        </button>
-        <button
-          type="button"
-          (click)="setStatus(statuses.Exhausted)"
-          [class]="
-            selectedStatus() === statuses.Exhausted
-              ? 'border-[#e51a14] bg-[#e51a14]/15 text-[#e51a14]'
-              : 'border-grind bg-transparent text-muted hover:border-[#e51a14]/60 hover:text-chalk'
-          "
-          class="h-9 cursor-pointer rounded-full border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
-        >
-          Esgotados
-        </button>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          @if (searchQuery()) {
+            <button
+              type="button"
+              (click)="clearSearch()"
+              class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#e51a14]/60 bg-[#e51a14]/10 px-3.5 font-mono text-[11px] font-semibold text-chalk transition-colors hover:bg-[#e51a14]/20"
+            >
+              <span>"{{ searchQuery() }}"</span>
+              <app-animate-icon name="x" [size]="12" />
+            </button>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+          <button
+            type="button"
+            (click)="setStatus(null)"
+            [class]="
+              selectedStatus() === null
+                ? 'border-chalk/70 bg-concrete text-chalk'
+                : 'border-grind bg-transparent text-muted hover:border-chalk/40 hover:text-chalk'
+            "
+            class="h-9 cursor-pointer rounded-full border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          >
+            Qualquer status
+          </button>
+          <button
+            type="button"
+            (click)="setStatus(statuses.Available)"
+            [class]="
+              selectedStatus() === statuses.Available
+                ? 'border-chalk/70 bg-concrete text-chalk'
+                : 'border-grind bg-transparent text-muted hover:border-chalk/40 hover:text-chalk'
+            "
+            class="h-9 cursor-pointer rounded-full border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          >
+            Disponíveis
+          </button>
+          <button
+            type="button"
+            (click)="setStatus(statuses.Exhausted)"
+            [class]="
+              selectedStatus() === statuses.Exhausted
+                ? 'border-[#e51a14] bg-[#e51a14]/15 text-[#e51a14]'
+                : 'border-grind bg-transparent text-muted hover:border-[#e51a14]/60 hover:text-chalk'
+            "
+            class="h-9 cursor-pointer rounded-full border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          >
+            Esgotados
+          </button>
+        </div>
       </div>
     </div>
 
@@ -305,6 +312,23 @@
                   <span class="uppercase">RZ-{{ product.id.slice(0, 4) }}</span>
                   <span class="tabular-nums">{{ product.stock }} un.</span>
                 </div>
+
+                @if (product.sizes && product.sizes.length > 0) {
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    @for (sizeItem of product.sizes; track sizeItem.id) {
+                      <span
+                        [class]="
+                          sizeItem.stock > 0
+                            ? 'border-grind bg-asphalt text-chalk/85'
+                            : 'border-grind/50 bg-transparent text-muted/45 line-through'
+                        "
+                        class="rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold"
+                      >
+                        {{ sizeItem.size }}
+                      </span>
+                    }
+                  </div>
+                }
               </div>
 
               <div class="grid grid-cols-2 gap-2">
@@ -315,14 +339,20 @@
                   Ver mais
                 </a>
 
-                <button
-                  type="button"
-                  [disabled]="product.status !== statuses.Available"
-                  (click)="buyProduct(product)"
-                  class="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#e51a14] font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#f5f2eb] transition-colors hover:bg-[#f0221c] disabled:cursor-not-allowed disabled:bg-slab disabled:text-muted"
-                >
-                  {{ product.status === statuses.Available ? 'Comprar' : 'Esgotado' }}
-                </button>
+                @if (isOwner(product)) {
+                  <span class="inline-flex h-10 items-center justify-center rounded-lg border border-grind/80 bg-slab/60 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+                    Seu item
+                  </span>
+                } @else {
+                  <button
+                    type="button"
+                    [disabled]="product.status !== statuses.Available"
+                    (click)="buyProduct(product)"
+                    class="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#e51a14] font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#f5f2eb] transition-colors hover:bg-[#f0221c] disabled:cursor-not-allowed disabled:bg-slab disabled:text-muted"
+                  >
+                    {{ product.status === statuses.Available ? 'Comprar' : 'Esgotado' }}
+                  </button>
+                }
               </div>
             </div>
           </article>

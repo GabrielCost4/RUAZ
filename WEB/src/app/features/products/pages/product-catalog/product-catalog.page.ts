@@ -16,6 +16,7 @@ import { extractApiErrorMessage } from '../../../../core/utils/api-error.util';
 import { AnimateIconComponent } from '../../../../shared/components/animate-icon/animate-icon.component';
 import {
   PRODUCTS_CATEGORY_LABELS,
+  PRODUCTS_CATEGORY_OPTIONS,
   ProductsCategory,
 } from '../../../../shared/enums/products-category.enum';
 import { StatusProduct } from '../../../../shared/enums/status-product.enum';
@@ -67,14 +68,14 @@ export class ProductCatalogPage implements OnInit {
       bgClass: 'bg-gradient-to-br from-[#0a0a0b] via-[#131317] to-[#1d0b0a]',
     },
     {
-      id: 'streetwear',
+      id: 'moletons',
       eyebrow: 'Categoria',
       titleTop: 'Linha',
-      titleBottom: 'Streetwear',
-      description: 'Camisetas, moletons e calças reunidos em um só filtro.',
-      ctaLabel: 'Ver Streetwear',
+      titleBottom: 'Moletons',
+      description: 'Moletons disponíveis na vitrine com grade completa de tamanhos.',
+      ctaLabel: 'Ver Moletons',
       action: 'streetwear',
-      watermark: 'STREET',
+      watermark: 'RUAZ',
       code: '02 / 03',
       bgClass: 'bg-gradient-to-br from-[#160909] via-[#0d0d10] to-[#0a0a0b]',
     },
@@ -92,8 +93,26 @@ export class ProductCatalogPage implements OnInit {
     },
   ];
 
+  private readonly categoryImages: Partial<Record<ProductsCategory, string>> = {
+    [ProductsCategory.Camisetas]: '/images/categories/camisetas.jpg',
+  };
+
   readonly activeSlide = signal(0);
   readonly categories = ProductsCategory;
+  readonly categoryOptions: ReadonlyArray<{
+    value: ProductsCategory | null;
+    label: string;
+    short: string;
+    imageUrl: string | null;
+  }> = [
+    { value: null, label: 'Todos', short: 'ALL', imageUrl: null },
+    ...PRODUCTS_CATEGORY_OPTIONS.map((cat) => ({
+      value: cat.value,
+      label: cat.label,
+      short: cat.label.slice(0, 3).toUpperCase(),
+      imageUrl: this.categoryImages[cat.value] ?? null,
+    })),
+  ];
   readonly statuses = StatusProduct;
 
   readonly products = signal<ProductResponse[]>([]);
@@ -172,7 +191,7 @@ export class ProductCatalogPage implements OnInit {
 
   handleHeroAction(action: 'catalog' | 'streetwear' | 'available'): void {
     if (action === 'streetwear') {
-      this.setCategory(ProductsCategory.Streetwear);
+      this.setCategory(ProductsCategory.Moletons);
     } else if (action === 'available') {
       this.setStatus(StatusProduct.Available);
     }
@@ -222,18 +241,31 @@ export class ProductCatalogPage implements OnInit {
   }
 
   buyProduct(product: ProductResponse): void {
-    void this.router.navigate(['/orders'], {
-      queryParams: {
-        productId: product.id,
-        title: product.title,
-        price: product.price,
-      },
-    });
+    const availableSizes = (product.sizes ?? []).filter((s) => s.stock > 0);
+    if (availableSizes.length === 1) {
+      const onlySize = availableSizes[0];
+      void this.router.navigate(['/orders'], {
+        queryParams: {
+          productId: product.id,
+          productSizeId: onlySize.id,
+          size: onlySize.size,
+          title: product.title,
+          price: product.price,
+        },
+      });
+      return;
+    }
+
+    void this.router.navigate(['/products', product.id]);
+  }
+
+  isOwner(product: ProductResponse): boolean {
+    return product.ownerId === this.sessionStore.userId();
   }
 
   canDelete(product: ProductResponse): boolean {
     return (
-      product.ownerId === this.sessionStore.userId() ||
+      this.isOwner(product) ||
       this.sessionStore.role() === 'Admin'
     );
   }
