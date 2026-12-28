@@ -1,0 +1,218 @@
+<section class="space-y-8">
+  <header class="relative overflow-hidden rounded-2xl border border-grind/80 bg-[#0d0d0f] px-6 py-8 text-[#f5f2eb] shadow-lg sm:px-10">
+    <div class="ruaz-halftone pointer-events-none absolute inset-0 opacity-35" aria-hidden="true"></div>
+
+    <svg
+      viewBox="0 0 220 90"
+      fill="none"
+      aria-hidden="true"
+      class="pointer-events-none absolute -left-2 -top-2 w-36 text-[#e51a14] sm:w-44"
+    >
+      <path d="M0 0H185L135 28L162 24L45 64L85 36L0 78V0Z" fill="currentColor" opacity="0.9" />
+    </svg>
+
+    <div
+      class="pointer-events-none absolute inset-y-0 right-0 hidden items-center pr-10 md:flex lg:pr-12"
+      aria-hidden="true"
+    >
+      <span class="moderation-watermark select-none font-display text-[5rem] font-extrabold uppercase leading-[0.82] tracking-tighter lg:text-[6rem]">
+        ADMIN
+      </span>
+    </div>
+
+    <div class="relative z-10 flex flex-col gap-4 md:max-w-[65%]">
+      <h1 class="font-display text-3xl font-extrabold uppercase leading-[0.98] tracking-tight text-[#f5f2eb] sm:text-4xl">
+        Moderação de Denúncias
+      </h1>
+      <span class="inline-flex w-fit items-center gap-2 rounded-full border border-[#26262c] bg-[#151518] px-3.5 py-1.5 font-mono text-xs text-[#f5f2eb]">
+        <strong class="tabular-nums">{{ totalCount() }}</strong>
+        <span class="uppercase tracking-[0.14em] text-[#f5f2eb]/65">registros</span>
+      </span>
+    </div>
+  </header>
+
+  <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+    <button
+      type="button"
+      (click)="setStatus(statuses.Pending)"
+      [class]="
+        selectedStatus() === statuses.Pending
+          ? 'border-chalk bg-chalk text-asphalt'
+          : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
+      "
+      class="h-9 cursor-pointer rounded-full border px-4 font-bold uppercase tracking-[0.14em] transition-colors"
+    >
+      Pendentes
+    </button>
+    <button
+      type="button"
+      (click)="setStatus(statuses.Resolved)"
+      [class]="
+        selectedStatus() === statuses.Resolved
+          ? 'border-chalk bg-chalk text-asphalt'
+          : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
+      "
+      class="h-9 cursor-pointer rounded-full border px-4 font-bold uppercase tracking-[0.14em] transition-colors"
+    >
+      Resolvidas
+    </button>
+    <button
+      type="button"
+      (click)="setStatus(statuses.Dismissed)"
+      [class]="
+        selectedStatus() === statuses.Dismissed
+          ? 'border-chalk bg-chalk text-asphalt'
+          : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
+      "
+      class="h-9 cursor-pointer rounded-full border px-4 font-bold uppercase tracking-[0.14em] transition-colors"
+    >
+      Descartadas
+    </button>
+    <button
+      type="button"
+      (click)="setStatus(null)"
+      [class]="
+        selectedStatus() === null
+          ? 'border-chalk bg-chalk text-asphalt'
+          : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
+      "
+      class="h-9 cursor-pointer rounded-full border px-4 font-bold uppercase tracking-[0.14em] transition-colors"
+    >
+      Todas
+    </button>
+  </div>
+
+  @if (feedbackMessage()) {
+    <div role="status" class="flex items-center justify-between gap-4 rounded-xl border border-emerald-500/50 bg-emerald-500/10 px-4 py-3 text-sm text-chalk">
+      <span>{{ feedbackMessage() }}</span>
+      <button type="button" (click)="feedbackMessage.set(null)" aria-label="Fechar aviso" class="cursor-pointer text-muted hover:text-chalk">
+        <app-animate-icon name="x" [size]="15" />
+      </button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div role="alert" class="flex items-center justify-between gap-4 rounded-xl border border-[#e51a14]/60 bg-[#e51a14]/10 px-4 py-3 text-sm text-[#e51a14]">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" (click)="errorMessage.set(null)" aria-label="Fechar erro" class="cursor-pointer opacity-80 hover:opacity-100">
+        <app-animate-icon name="x" [size]="15" />
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (slot of [1, 2, 3]; track slot) {
+        <div class="h-28 animate-pulse rounded-xl border border-grind bg-concrete"></div>
+      }
+    </div>
+  } @else if (reports().length === 0) {
+    <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-grind bg-concrete/60 px-6 py-16 text-center">
+      <span class="flex h-12 w-12 items-center justify-center rounded-xl border border-grind bg-asphalt text-muted">
+        <app-animate-icon name="shield" [size]="22" />
+      </span>
+      <h2 class="mt-4 font-display text-lg font-extrabold uppercase tracking-tight text-chalk">
+        Nenhuma denúncia encontrada
+      </h2>
+      <p class="mt-1 max-w-sm text-xs text-muted">
+        Não há denúncias neste filtro no momento.
+      </p>
+    </div>
+  } @else {
+    <div class="space-y-4">
+      @for (report of reports(); track report.id) {
+        <article
+          [class]="
+            report.status === statuses.Pending
+              ? 'border-l-[#e51a14]'
+              : report.status === statuses.Resolved
+                ? 'border-l-emerald-500'
+                : 'border-l-grind'
+          "
+          class="flex flex-col justify-between gap-5 rounded-xl border border-l-4 border-grind bg-concrete p-6 lg:flex-row lg:items-center"
+        >
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="rounded-full border border-grind bg-asphalt px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-chalk">
+                {{ reasonLabel(report.reason) }}
+              </span>
+              <span class="font-mono text-[11px] uppercase tracking-wider text-muted">
+                {{ statusLabel(report.status) }}
+              </span>
+              <span class="font-mono text-[11px] text-muted/75 tabular-nums">
+                {{ report.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <h2 class="font-display text-base font-extrabold uppercase tracking-tight text-chalk">
+                {{ report.productTitle }}
+              </h2>
+              @if (report.status === statuses.Pending) {
+                <a
+                  [routerLink]="['/products', report.productId]"
+                  class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#e51a14] hover:underline"
+                >
+                  Ver produto
+                </a>
+              }
+            </div>
+
+            @if (report.details) {
+              <p class="max-w-2xl text-sm text-muted">{{ report.details }}</p>
+            }
+          </div>
+
+          @if (report.status === statuses.Pending) {
+            <div class="flex shrink-0 flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                [disabled]="processingId() === report.id"
+                (click)="dismissReport(report)"
+                class="h-10 cursor-pointer rounded-lg border border-grind px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-chalk/50 hover:text-chalk disabled:opacity-50"
+              >
+                Descartar
+              </button>
+
+              <button
+                type="button"
+                [disabled]="processingId() === report.id"
+                (click)="resolveAndDelete(report)"
+                class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#e51a14] px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#f5f2eb] transition-colors hover:bg-[#f0221c] disabled:opacity-50"
+              >
+                <app-animate-icon [name]="processingId() === report.id ? 'loader' : 'x'" [size]="14" />
+                Excluir produto
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="flex items-center justify-between border-t border-grind pt-5 font-mono text-xs">
+        <span class="uppercase tracking-wider text-muted tabular-nums">
+          Página {{ page() }} de {{ totalPages() }}
+        </span>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            [disabled]="page() <= 1"
+            (click)="changePage(page() - 1)"
+            class="h-9 cursor-pointer rounded-lg border border-grind px-4 uppercase tracking-wider text-chalk transition-colors hover:border-chalk/60 disabled:opacity-40"
+          >
+            Anterior
+          </button>
+          <button
+            type="button"
+            [disabled]="page() >= totalPages()"
+            (click)="changePage(page() + 1)"
+            class="h-9 cursor-pointer rounded-lg border border-grind px-4 uppercase tracking-wider text-chalk transition-colors hover:border-chalk/60 disabled:opacity-40"
+          >
+            Próxima
+          </button>
+        </div>
+      </div>
+    }
+  }
+</section>
