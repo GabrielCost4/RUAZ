@@ -9,6 +9,20 @@
     </a>
   </div>
 
+  @if (reportSuccessMessage()) {
+    <div role="status" class="flex items-center justify-between gap-4 rounded-xl border border-emerald-500/50 bg-emerald-500/10 px-4 py-3 text-sm text-chalk">
+      <span>{{ reportSuccessMessage() }}</span>
+      <button
+        type="button"
+        (click)="reportSuccessMessage.set(null)"
+        aria-label="Fechar aviso"
+        class="cursor-pointer text-muted hover:text-chalk"
+      >
+        <app-animate-icon name="x" [size]="15" />
+      </button>
+    </div>
+  }
+
   @if (errorMessage()) {
     <div role="alert" class="rounded-2xl border border-[#e51a14]/60 bg-[#e51a14]/10 p-6 text-center">
       <p class="text-sm font-medium text-[#e51a14]">{{ errorMessage() }}</p>
@@ -70,6 +84,12 @@
                 </span>
               }
 
+              @if (isOwner(item)) {
+                <span class="rounded-full border border-grind bg-asphalt px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+                  Seu produto
+                </span>
+              }
+
               <span class="font-mono text-xs uppercase tracking-wider text-muted">
                 RZ-{{ item.id.slice(0, 6).toUpperCase() }}
               </span>
@@ -82,6 +102,39 @@
             <p class="mt-3 font-mono text-2xl font-bold tabular-nums text-chalk sm:text-3xl">
               {{ item.price | currency: 'BRL' : 'symbol' : '1.2-2' }}
             </p>
+          </div>
+
+          <div class="rounded-xl border border-grind bg-asphalt/60 p-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                Tamanhos disponíveis
+              </h2>
+              @if (selectedSize(); as activeSize) {
+                <span class="font-mono text-[11px] font-semibold text-chalk tabular-nums">
+                  Tam. {{ activeSize.size }} · {{ activeSize.stock }} un.
+                </span>
+              }
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-2">
+              @for (sizeItem of item.sizes; track sizeItem.id) {
+                <button
+                  type="button"
+                  [disabled]="sizeItem.stock <= 0"
+                  (click)="selectSize(sizeItem.id)"
+                  [class]="
+                    selectedSizeId() === sizeItem.id
+                      ? 'border-[#e51a14] bg-[#e51a14] text-[#f5f2eb]'
+                      : sizeItem.stock > 0
+                        ? 'border-grind bg-concrete text-chalk hover:border-chalk/60'
+                        : 'border-grind/50 bg-transparent text-muted/40 line-through'
+                  "
+                  class="min-w-12 cursor-pointer rounded-lg border px-3.5 py-2 font-mono text-xs font-bold uppercase transition-colors disabled:cursor-not-allowed"
+                >
+                  {{ sizeItem.size }}
+                </button>
+              }
+            </div>
           </div>
 
           <div class="rounded-xl border border-grind bg-asphalt/60 p-4">
@@ -114,15 +167,28 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 border-t border-grind pt-6">
-          <button
-            type="button"
-            [disabled]="item.status !== statuses.Available"
-            (click)="buyProduct(item)"
-            class="group inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-[#e51a14] px-6 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.5)] transition-all hover:bg-[#f0221c] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
-          >
-            <app-animate-icon name="bag" [size]="16" />
-            {{ item.status === statuses.Available ? 'Comprar agora' : 'Produto esgotado' }}
-          </button>
+          @if (!isOwner(item)) {
+            <button
+              type="button"
+              [disabled]="item.status !== statuses.Available || !selectedSize() || selectedSize()!.stock <= 0"
+              (click)="buyProduct(item)"
+              class="group inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-[#e51a14] px-6 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.5)] transition-all hover:bg-[#f0221c] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+            >
+              <app-animate-icon name="bag" [size]="16" />
+              {{ item.status === statuses.Available ? 'Comprar agora' : 'Produto esgotado' }}
+            </button>
+          }
+
+          @if (canReport(item)) {
+            <button
+              type="button"
+              (click)="openReportModal()"
+              class="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-grind px-5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-[#e51a14] hover:text-[#e51a14]"
+            >
+              <app-animate-icon name="shield" [size]="15" />
+              Denunciar
+            </button>
+          }
 
           @if (canDelete(item)) {
             <button
@@ -132,11 +198,97 @@
               class="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-grind px-5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-[#e51a14] hover:text-[#e51a14] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <app-animate-icon [name]="deleting() ? 'loader' : 'x'" [size]="15" />
-              {{ deleting() ? 'Excluindo...' : 'Excluir' }}
+              {{ deleting() ? 'Excluindo...' : 'Excluir produto' }}
             </button>
           }
         </div>
       </div>
     </article>
+
+    @if (reportModalOpen()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        (click)="closeReportModal()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="report-modal-title"
+      >
+        <div
+          class="w-full max-w-lg overflow-hidden rounded-2xl border border-grind bg-concrete shadow-2xl"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="flex items-center justify-between border-b border-grind px-6 py-4">
+            <h2 id="report-modal-title" class="font-display text-xl font-extrabold uppercase tracking-tight text-chalk">
+              Denunciar produto
+            </h2>
+            <button
+              type="button"
+              (click)="closeReportModal()"
+              [disabled]="reporting()"
+              aria-label="Fechar modal"
+              class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-grind text-muted transition-colors hover:border-chalk/50 hover:text-chalk disabled:opacity-50"
+            >
+              <app-animate-icon name="x" [size]="16" />
+            </button>
+          </div>
+
+          <form [formGroup]="reportForm" (ngSubmit)="submitReport(item)" class="space-y-5 p-6">
+            @if (reportModalError()) {
+              <div role="alert" class="rounded-lg border border-[#e51a14]/60 bg-[#e51a14]/10 px-4 py-3 text-xs text-[#e51a14]">
+                {{ reportModalError() }}
+              </div>
+            }
+
+            <div>
+              <label for="report-reason" class="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Motivo
+              </label>
+              <select
+                id="report-reason"
+                formControlName="reason"
+                class="w-full rounded-lg border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk focus:border-[#e51a14] focus:outline-none"
+              >
+                @for (option of reasonOptions; track option.value) {
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label for="report-details" class="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Detalhes (opcional)
+              </label>
+              <textarea
+                id="report-details"
+                rows="3"
+                formControlName="details"
+                placeholder="Descreva brevemente o problema encontrado..."
+                class="w-full rounded-lg border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-[#e51a14] focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 border-t border-grind pt-5">
+              <button
+                type="button"
+                (click)="closeReportModal()"
+                [disabled]="reporting()"
+                class="h-10 cursor-pointer rounded-lg border border-grind px-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-chalk/50 hover:text-chalk disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="submit"
+                [disabled]="reporting()"
+                class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#e51a14] px-5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.5)] transition-all hover:bg-[#f0221c] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <app-animate-icon [name]="reporting() ? 'loader' : 'shield'" [size]="15" />
+                {{ reporting() ? 'Enviando...' : 'Enviar denúncia' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
   }
 </section>

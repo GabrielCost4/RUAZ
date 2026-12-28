@@ -8,9 +8,12 @@ import { extractApiErrorMessage } from '../../../../core/utils/api-error.util';
 import { AnimateIconComponent } from '../../../../shared/components/animate-icon/animate-icon.component';
 import {
   PRODUCTS_CATEGORY_LABELS,
+  PRODUCTS_CATEGORY_OPTIONS,
+  PRODUCTS_CATEGORY_SIZES,
   ProductsCategory,
 } from '../../../../shared/enums/products-category.enum';
 import { StatusProduct } from '../../../../shared/enums/status-product.enum';
+import { ProductSizeInput } from '../../../../shared/models/product-size-input.model';
 import { UserProductItem } from '../../models/user-product-item.model';
 import { UserProfileResponse } from '../../models/user-profile-response.model';
 import { ProfileApiService } from '../../services/profile-api.service';
@@ -29,6 +32,7 @@ export class ProfilePage implements OnInit {
   private readonly fb = inject(FormBuilder);
 
   readonly statuses = StatusProduct;
+  readonly categoryOptions = PRODUCTS_CATEGORY_OPTIONS;
 
   readonly profile = signal<UserProfileResponse>({
     name: this.sessionStore.userName() ?? '',
@@ -43,6 +47,10 @@ export class ProfilePage implements OnInit {
   readonly loadingProducts = signal(false);
   readonly savingProfile = signal(false);
   readonly editModalOpen = signal(false);
+  readonly createModalOpen = signal(false);
+  readonly creatingProduct = signal(false);
+  readonly createModalError = signal<string | null>(null);
+  readonly selectedCategorySizes = signal<Array<{ size: string; selected: boolean; stock: number }>>([]);
   readonly successMessage = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly productsErrorMessage = signal<string | null>(null);
@@ -52,6 +60,13 @@ export class ProfilePage implements OnInit {
     name: [this.sessionStore.userName() ?? '', [Validators.required, Validators.minLength(2)]],
     email: ['', [Validators.email]],
     bio: ['', [Validators.maxLength(299)]],
+  });
+
+  readonly createProductForm = this.fb.nonNullable.group({
+    title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
+    description: ['', [Validators.maxLength(1000)]],
+    price: [0, [Validators.required, Validators.min(0)]],
+    category: [ProductsCategory.Camisetas, [Validators.required]],
   });
 
   readonly userInitials = computed(() => {
@@ -94,6 +109,105 @@ export class ProfilePage implements OnInit {
     if (this.editModalOpen() && !this.savingProfile()) {
       this.closeEditModal();
     }
+    if (this.createModalOpen() && !this.creatingProduct()) {
+      this.closeCreateModal();
+    }
+  }
+
+  openCreateModal(): void {
+    this.createProductForm.reset({
+      title: '',
+      description: '',
+      price: 0,
+      category: ProductsCategory.Camisetas,
+    });
+    this.syncSizesForCategory(ProductsCategory.Camisetas);
+    this.createModalError.set(null);
+    this.createModalOpen.set(true);
+  }
+
+  closeCreateModal(): void {
+    if (this.creatingProduct()) {
+      return;
+    }
+
+    this.createModalOpen.set(false);
+    this.createModalError.set(null);
+  }
+
+  onCreateCategoryChange(category: ProductsCategory): void {
+    this.syncSizesForCategory(Number(category) as ProductsCategory);
+  }
+
+  toggleCreateSize(size: string): void {
+    this.selectedCategorySizes.update((list) =>
+      list.map((entry) =>
+        entry.size === size
+          ? { ...entry, selected: !entry.selected, stock: !entry.selected && entry.stock === 0 ? 1 : entry.stock }
+          : entry
+      )
+    );
+  }
+
+  updateCreateSizeStock(size: string, event: Event): void {
+    const value = Math.max(0, Number((event.target as HTMLInputElement).value) || 0);
+    this.selectedCategorySizes.update((list) =>
+      list.map((entry) => (entry.size === size ? { ...entry, stock: value } : entry))
+    );
+  }
+
+  submitCreateProduct(): void {
+    if (this.createProductForm.invalid || this.creatingProduct()) {
+      this.createProductForm.markAllAsTouched();
+      return;
+    }
+
+    const chosenSizes: ProductSizeInput[] = this.selectedCategorySizes()
+      .filter((entry) => entry.selected)
+      .map((entry) => ({ size: entry.size, stock: entry.stock }));
+
+    if (chosenSizes.length === 0) {
+      this.createModalError.set('Selecione ao menos um tamanho da grade para o produto.');
+      return;
+    }
+
+    const raw = this.createProductForm.getRawValue();
+    this.creatingProduct.set(true);
+    this.createModalError.set(null);
+
+    this.profileApi
+      .createProduct({
+        title: raw.title.trim(),
+        description: raw.description.trim(),
+        price: Number(raw.price),
+        category: Number(raw.category) as ProductsCategory,
+        sizes: chosenSizes,
+      })
+      .pipe(finalize(() => this.creatingProduct.set(false)))
+      .subscribe({
+        next: () => {
+          this.createModalOpen.set(false);
+          this.productsPage.set(1);
+          this.successMessage.set('Produto publicado com sucesso!');
+          this.loadMyProducts();
+        },
+        error: (err: unknown) => {
+          this.createModalError.set(
+            extractApiErrorMessage(err, 'Não foi possível cadastrar o produto.')
+          );
+        },
+      });
+  }
+
+  private syncSizesForCategory(category: ProductsCategory): void {
+    const allowed = PRODUCTS_CATEGORY_SIZES[category] ?? [];
+    this.selectedCategorySizes.set(
+      allowed.map((size, index) => ({
+        size,
+        selected: allowed.length === 1 || index === 2,
+        stock: allowed.length === 1 || index === 2 ? 1 : 0,
+      }))
+    );
   }
 
   openEditModal(): void {

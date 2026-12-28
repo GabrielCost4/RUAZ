@@ -3,8 +3,10 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { PagedResult } from '../../../shared/models/paged-result.model';
+import { CreateProductReportRequest } from '../models/create-product-report-request.model';
 import { CreateProductRequest } from '../models/create-product-request.model';
 import { ProductFilterRequest } from '../models/product-filter-request.model';
+import { ProductReportResponse } from '../models/product-report-response.model';
 import { ProductResponse } from '../models/product-response.model';
 import { UpdateProductRequest } from '../models/update-product-request.model';
 
@@ -44,8 +46,12 @@ export class ProductsApiService {
     formData.append('Title', payload.title);
     formData.append('Description', payload.description);
     formData.append('Price', String(payload.price));
-    formData.append('Stock', String(payload.stock));
     formData.append('Category', String(payload.category));
+
+    payload.sizes.forEach((item, index) => {
+      formData.append(`Sizes[${index}].Size`, item.size);
+      formData.append(`Sizes[${index}].Stock`, String(item.stock));
+    });
 
     if (payload.image) {
       formData.append('Image', payload.image);
@@ -60,5 +66,9 @@ export class ProductsApiService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  report(productId: string, payload: CreateProductReportRequest): Observable<ProductReportResponse> {
+    return this.http.post<ProductReportResponse>(`${this.baseUrl}/${productId}/report`, payload);
   }
 }
