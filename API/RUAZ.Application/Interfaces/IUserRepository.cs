@@ -10,5 +10,7 @@ namespace RUAZ.Application.Interfaces
     {
         Task<User?> GetByEmail(string email);
         Task AddAsync(User user);
+        Task<User?> GetById(Guid id);
+        Task UpdateAsync(User user);
     }
 }

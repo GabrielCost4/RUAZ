@@ -18,6 +18,11 @@ namespace RUAZ.Application.Interfaces
         Task UpdateAsync(Product product, CancellationToken cancellationToken = default);
         Task DeleteAsync(Product product, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<Product>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
+        Task<(IReadOnlyList<Product> Items, int TotalCount)> GetPagedByOwnerIdAsync(
+            Guid ownerId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default);
         Task<bool> TryDecreaseStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default);
         Task IncreaseStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default);
     }

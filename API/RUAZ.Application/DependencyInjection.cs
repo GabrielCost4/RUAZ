@@ -18,6 +18,7 @@ namespace RUAZ.Application
             services.AddScoped<OrderService>();
             services.AddScoped<OrderDispatchProcessor>();
             services.AddScoped<NotificationService>();
+            services.AddScoped<UserService>();
 
             services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 

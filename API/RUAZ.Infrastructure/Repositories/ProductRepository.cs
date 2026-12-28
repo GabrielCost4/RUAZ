@@ -90,6 +90,27 @@ namespace RUAZ.Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<(IReadOnlyList<Product> Items, int TotalCount)> GetPagedByOwnerIdAsync(
+            Guid ownerId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.Products
+                .AsNoTracking()
+                .Where(p => p.OwnerId == ownerId);
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(p => p.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
+        }
+
         public async Task<bool> TryDecreaseStockAsync(
             Guid productId,
             int quantity,

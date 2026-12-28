@@ -238,6 +238,10 @@ namespace RUAZ.Infrastructure.Migrations
                     b.Property<byte[]>("Avatar")
                         .HasColumnType("bytea");
 
+                    b.Property<string>("Bio")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
