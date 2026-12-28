@@ -8,11 +8,15 @@
   </main>
 
   @if (!isAuthRoute()) {
-    <footer class="border-t border-grind bg-concrete/80">
-      <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 font-mono text-xs text-muted sm:flex-row sm:px-6 lg:px-8">
-        <div class="flex items-center gap-3">
-          <img src="ruaz-logo.png" alt="RUAZ" class="h-7 w-auto object-contain" />
-          <span class="uppercase tracking-[0.2em]">STREETWEAR &amp; SKATE CULTURE</span>
+    <footer class="mt-8 border-t border-grind bg-concrete">
+      <div class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-6 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+        <img src="ruaz-logo.png" alt="RUAZ" class="h-8 w-auto object-contain" />
+
+        <div class="flex flex-wrap items-center gap-5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+          <a routerLink="/products" class="transition-colors hover:text-chalk">Drops</a>
+          <a routerLink="/orders" class="transition-colors hover:text-chalk">Pedidos</a>
+          <a routerLink="/notifications" class="transition-colors hover:text-chalk">Avisos</a>
+          <a routerLink="/profile" class="transition-colors hover:text-chalk">Perfil</a>
         </div>
       </div>
     </footer>

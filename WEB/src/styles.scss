@@ -2,38 +2,38 @@
 
 @theme {
   --color-asphalt: #0a0a0b;
-  --color-concrete: #111113;
-  --color-slab: #1a1a1e;
-  --color-grind: #26262b;
+  --color-concrete: #111114;
+  --color-slab: #1a1a1f;
+  --color-grind: #26262c;
   --color-chalk: #f5f2eb;
   --color-muted: #8e8e98;
-  --color-ink: #0a0a0b;
+  --color-ink: #f5f2eb;
   --color-volt: #e51a14;
   --color-volt-dim: #c8150f;
   --color-flare: #e51a14;
   --color-cobalt: #c4190e;
-  --color-cobalt-deep: #5a140b;
+  --color-cobalt-deep: #3d0907;
   --color-rail: #d96b27;
 
-  --font-display: "Syne", "Space Grotesk", sans-serif;
-  --font-sans: "Space Grotesk", system-ui, sans-serif;
+  --font-display: "Archivo", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 :root.light {
-  --color-asphalt: #eae0ce;
-  --color-concrete: #fffdf8;
-  --color-slab: #dfd1b8;
-  --color-grind: #a88e72;
-  --color-chalk: #1c0a05;
-  --color-muted: #4e3429;
-  --color-ink: #fffdf8;
-  --color-volt: #c81508;
-  --color-volt-dim: #a81006;
-  --color-flare: #c81508;
-  --color-cobalt: #b81208;
-  --color-cobalt-deep: #4a0d06;
-  --color-rail: #9e4710;
+  --color-asphalt: #f4f2ec;
+  --color-concrete: #ffffff;
+  --color-slab: #eae6dc;
+  --color-grind: #cfc9bc;
+  --color-chalk: #0a0a0b;
+  --color-muted: #52525b;
+  --color-ink: #f5f2eb;
+  --color-volt: #d91610;
+  --color-volt-dim: #b5120d;
+  --color-flare: #d91610;
+  --color-cobalt: #c4190e;
+  --color-cobalt-deep: #3d0907;
+  --color-rail: #b45309;
 }
 
 @layer base {

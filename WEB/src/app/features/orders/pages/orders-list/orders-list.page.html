@@ -1,0 +1,270 @@
+<section class="space-y-8">
+  <header class="relative overflow-hidden rounded-2xl border border-grind/80 bg-[#0d0d0f] px-6 py-8 text-[#f5f2eb] shadow-lg sm:px-10">
+    <div class="ruaz-halftone pointer-events-none absolute inset-0 opacity-35" aria-hidden="true"></div>
+
+    <svg
+      viewBox="0 0 220 90"
+      fill="none"
+      aria-hidden="true"
+      class="pointer-events-none absolute -left-2 -top-2 w-36 text-[#e51a14] sm:w-44"
+    >
+      <path d="M0 0H185L135 28L162 24L45 64L85 36L0 78V0Z" fill="currentColor" opacity="0.9" />
+    </svg>
+
+    <div
+      class="pointer-events-none absolute inset-y-0 right-0 hidden items-center pr-10 md:flex lg:pr-12"
+      aria-hidden="true"
+    >
+      <span class="orders-watermark select-none font-display text-[5.25rem] font-extrabold uppercase leading-[0.82] tracking-tighter lg:text-[6.5rem]">
+        PEDIDOS
+      </span>
+    </div>
+
+    <div class="relative z-10 flex flex-col justify-between gap-6 md:max-w-[65%]">
+      <div>
+        <h1 class="font-display text-3xl font-extrabold uppercase leading-[0.98] tracking-tight text-[#f5f2eb] sm:text-4xl">
+          Meus Pedidos
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-6 font-mono text-xs">
+        <div>
+          <span class="block text-[10px] uppercase tracking-[0.18em] text-[#f5f2eb]/50">Total</span>
+          <span class="text-lg font-bold tabular-nums text-[#f5f2eb]">{{ orders().length }}</span>
+        </div>
+        <div class="h-7 w-px bg-[#26262c]" aria-hidden="true"></div>
+        <div>
+          <span class="block text-[10px] uppercase tracking-[0.18em] text-[#f5f2eb]/50">Confirmados</span>
+          <span class="text-lg font-bold tabular-nums text-emerald-400">{{ confirmedCount() }}</span>
+        </div>
+        <div class="h-7 w-px bg-[#26262c]" aria-hidden="true"></div>
+        <div>
+          <span class="block text-[10px] uppercase tracking-[0.18em] text-[#f5f2eb]/50">Cancelados</span>
+          <span class="text-lg font-bold tabular-nums text-[#e51a14]">{{ cancelledCount() }}</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+      <button
+        type="button"
+        (click)="setStatus(null)"
+        [class]="
+          selectedStatus() === null
+            ? 'border-chalk bg-chalk text-asphalt'
+            : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
+        "
+        class="h-9 cursor-pointer rounded-full border px-4 font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+      >
+        Todos
+      </button>
+      <button
+        type="button"
+        (click)="setStatus(statuses.Confirmed)"
+        [class]="
+          selectedStatus() === statuses.Confirmed
+            ? 'border-chalk bg-chalk text-asphalt'
+            : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
+        "
+        class="h-9 cursor-pointer rounded-full border px-4 font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+      >
+        Confirmados
+      </button>
+      <button
+        type="button"
+        (click)="setStatus(statuses.Cancelled)"
+        [class]="
+          selectedStatus() === statuses.Cancelled
+            ? 'border-[#e51a14] bg-[#e51a14] text-[#f5f2eb]'
+            : 'border-grind bg-transparent text-muted hover:border-[#e51a14]/60 hover:text-chalk'
+        "
+        class="h-9 cursor-pointer rounded-full border px-4 font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+      >
+        Cancelados
+      </button>
+    </div>
+
+    <a
+      routerLink="/products"
+      class="inline-flex h-9 items-center gap-2 rounded-full border border-grind px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-chalk/50 hover:text-chalk"
+    >
+      <app-animate-icon name="tag" [size]="14" />
+      Voltar aos drops
+    </a>
+  </div>
+
+  @if (quickBuyProductId()) {
+    <div class="rounded-2xl border border-[#e51a14]/70 bg-concrete p-6 shadow-md">
+      <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+        <div>
+          <span class="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#e51a14]">
+            <span class="h-1.5 w-1.5 rounded-full bg-[#e51a14]"></span>
+            Compra rápida
+          </span>
+          <h2 class="mt-1.5 font-display text-2xl font-extrabold uppercase tracking-tight text-chalk">
+            {{ quickBuyTitle() }}
+          </h2>
+          <p class="mt-1 font-mono text-xs text-muted tabular-nums">
+            Unitário: {{ quickBuyPrice() | currency: 'BRL' : 'symbol' : '1.2-2' }}
+            <span class="mx-2 opacity-40">/</span>
+            Total: <strong class="text-chalk">{{ quickBuyTotal() | currency: 'BRL' : 'symbol' : '1.2-2' }}</strong>
+          </p>
+        </div>
+
+        <form [formGroup]="orderForm" (ngSubmit)="confirmQuickBuy()" class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="quantity" class="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+              Qtd.
+            </label>
+            <input
+              id="quantity"
+              type="number"
+              min="1"
+              max="1000"
+              formControlName="quantity"
+              class="h-11 w-24 rounded-lg border border-grind bg-asphalt px-3 font-mono text-sm text-chalk focus:border-[#e51a14] focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="creatingOrder()"
+            class="group inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-[#e51a14] px-6 font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.5)] transition-all hover:bg-[#f0221c] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <app-animate-icon [name]="creatingOrder() ? 'loader' : 'check'" [size]="15" />
+            {{ creatingOrder() ? 'Processando...' : 'Confirmar pedido' }}
+          </button>
+
+          <button
+            type="button"
+            (click)="clearQuickBuy()"
+            aria-label="Fechar compra rápida"
+            class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-grind text-muted transition-colors hover:border-chalk/50 hover:text-chalk"
+          >
+            <app-animate-icon name="x" [size]="15" />
+          </button>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (feedbackMessage()) {
+    <div role="status" class="flex items-center justify-between gap-4 rounded-xl border border-emerald-500/50 bg-emerald-500/10 px-4 py-3 text-sm text-chalk">
+      <span>{{ feedbackMessage() }}</span>
+      <button
+        type="button"
+        (click)="feedbackMessage.set(null)"
+        aria-label="Fechar aviso"
+        class="cursor-pointer text-muted hover:text-chalk"
+      >
+        <app-animate-icon name="x" [size]="15" />
+      </button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div role="alert" class="flex items-center justify-between gap-4 rounded-xl border border-[#e51a14]/60 bg-[#e51a14]/10 px-4 py-3 text-sm text-[#e51a14]">
+      <span>{{ errorMessage() }}</span>
+      <button
+        type="button"
+        (click)="errorMessage.set(null)"
+        aria-label="Fechar erro"
+        class="cursor-pointer opacity-80 hover:opacity-100"
+      >
+        <app-animate-icon name="x" [size]="15" />
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="space-y-4">
+      @for (slot of [1, 2, 3]; track slot) {
+        <div class="h-40 animate-pulse rounded-xl border border-grind bg-concrete"></div>
+      }
+    </div>
+  } @else if (orders().length === 0) {
+    <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-grind bg-concrete/60 px-6 py-16 text-center">
+      <span class="flex h-12 w-12 items-center justify-center rounded-xl border border-grind bg-asphalt text-muted">
+        <app-animate-icon name="box" [size]="22" />
+      </span>
+      <h2 class="mt-4 font-display text-lg font-extrabold uppercase tracking-tight text-chalk">Nenhum pedido por aqui</h2>
+      <p class="mt-1 max-w-sm text-xs text-muted">
+        Explore o catálogo de drops para garantir sua próxima peça.
+      </p>
+      <a
+        routerLink="/products"
+        class="mt-6 inline-flex h-10 items-center gap-2 rounded-lg bg-[#e51a14] px-5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.5)] transition-all hover:bg-[#f0221c]"
+      >
+        Explorar catálogo
+        <app-animate-icon name="arrow-right" [size]="14" />
+      </a>
+    </div>
+  } @else {
+    <div class="space-y-4">
+      @for (order of orders(); track order.id) {
+        <article
+          [class]="order.status === statuses.Confirmed ? 'border-l-emerald-500' : 'border-l-[#e51a14]'"
+          class="rounded-xl border border-l-4 border-grind bg-concrete p-6"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-grind pb-4">
+            <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
+              <span class="font-bold uppercase tracking-wider text-chalk">
+                PEDIDO #{{ order.id.slice(0, 8).toUpperCase() }}
+              </span>
+              <span class="text-muted tabular-nums">
+                {{ order.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <span
+                [class]="
+                  order.status === statuses.Confirmed
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
+                    : 'border-[#e51a14]/40 bg-[#e51a14]/10 text-[#e51a14]'
+                "
+                class="rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em]"
+              >
+                {{ order.status === statuses.Confirmed ? 'Confirmado' : 'Cancelado' }}
+              </span>
+
+              @if (order.status === statuses.Confirmed) {
+                <button
+                  type="button"
+                  [disabled]="cancellingId() === order.id"
+                  (click)="cancelOrder(order.id)"
+                  class="cursor-pointer rounded-full border border-grind px-3.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-[#e51a14] hover:text-[#e51a14] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {{ cancellingId() === order.id ? 'Cancelando...' : 'Cancelar pedido' }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <ul class="divide-y divide-grind/60 py-2">
+            @for (item of order.items; track item.id) {
+              <li class="flex items-center justify-between gap-4 py-3 text-sm">
+                <div class="min-w-0">
+                  <span class="font-semibold text-chalk">{{ item.productTitle }}</span>
+                  <span class="ml-2 font-mono text-xs text-muted tabular-nums">×{{ item.quantity }}</span>
+                </div>
+                <span class="shrink-0 font-mono text-xs font-medium text-chalk tabular-nums">
+                  {{ item.subtotal | currency: 'BRL' : 'symbol' : '1.2-2' }}
+                </span>
+              </li>
+            }
+          </ul>
+
+          <div class="flex items-center justify-between border-t border-grind pt-4">
+            <span class="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">Total do pedido</span>
+            <span class="font-mono text-lg font-bold tabular-nums text-chalk">
+              {{ order.totalAmount | currency: 'BRL' : 'symbol' : '1.2-2' }}
+            </span>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

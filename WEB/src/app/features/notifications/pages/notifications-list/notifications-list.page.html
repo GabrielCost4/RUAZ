@@ -1,0 +1,174 @@
+<section class="space-y-8">
+  <header class="relative overflow-hidden rounded-2xl border border-grind/80 bg-[#0d0d0f] px-6 py-8 text-[#f5f2eb] shadow-lg sm:px-10">
+    <div class="ruaz-halftone pointer-events-none absolute inset-0 opacity-35" aria-hidden="true"></div>
+
+    <svg
+      viewBox="0 0 220 90"
+      fill="none"
+      aria-hidden="true"
+      class="pointer-events-none absolute -left-2 -top-2 w-36 text-[#e51a14] sm:w-44"
+    >
+      <path d="M0 0H185L135 28L162 24L45 64L85 36L0 78V0Z" fill="currentColor" opacity="0.9" />
+    </svg>
+
+    <div
+      class="pointer-events-none absolute inset-y-0 right-0 hidden items-center pr-10 md:flex lg:pr-12"
+      aria-hidden="true"
+    >
+      <span class="notifications-watermark select-none font-display text-[5.25rem] font-extrabold uppercase leading-[0.82] tracking-tighter lg:text-[6.5rem]">
+        AVISOS
+      </span>
+    </div>
+
+    <div class="relative z-10 flex flex-col gap-5 md:max-w-[65%]">
+      <div>
+        <h1 class="font-display text-3xl font-extrabold uppercase leading-[0.98] tracking-tight text-[#f5f2eb] sm:text-4xl">
+          Notificações
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-4 font-mono text-xs">
+        <span class="inline-flex items-center gap-2 rounded-full border border-[#26262c] bg-[#151518] px-3.5 py-1.5 text-[#f5f2eb]">
+          <span
+            class="h-2 w-2 rounded-full"
+            [class]="unreadCount() > 0 ? 'bg-[#e51a14]' : 'bg-[#f5f2eb]/30'"
+          ></span>
+          <strong class="tabular-nums">{{ unreadCount() }}</strong>
+          <span class="uppercase tracking-[0.14em] text-[#f5f2eb]/65">não lidas</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+      <button
+        type="button"
+        (click)="setOnlyUnread(false)"
+        [class]="
+          !onlyUnread()
+            ? 'border-chalk bg-chalk text-asphalt'
+            : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
+        "
+        class="h-9 cursor-pointer rounded-full border px-4 font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+      >
+        Todas
+      </button>
+      <button
+        type="button"
+        (click)="setOnlyUnread(true)"
+        [class]="
+          onlyUnread()
+            ? 'border-chalk bg-chalk text-asphalt'
+            : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
+        "
+        class="h-9 cursor-pointer rounded-full border px-4 font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+      >
+        Não lidas
+      </button>
+    </div>
+
+    <button
+      type="button"
+      [disabled]="unreadCount() === 0"
+      (click)="markAllAsRead()"
+      class="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-[#e51a14] px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.45)] transition-all hover:bg-[#f0221c] disabled:cursor-not-allowed disabled:opacity-45"
+    >
+      <app-animate-icon name="check" [size]="14" />
+      Marcar todas como lidas
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <div role="alert" class="flex items-center justify-between gap-4 rounded-xl border border-[#e51a14]/60 bg-[#e51a14]/10 px-4 py-3 text-sm text-[#e51a14]">
+      <span>{{ errorMessage() }}</span>
+      <button
+        type="button"
+        (click)="errorMessage.set(null)"
+        aria-label="Fechar erro"
+        class="cursor-pointer opacity-80 hover:opacity-100"
+      >
+        <app-animate-icon name="x" [size]="15" />
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (slot of [1, 2, 3]; track slot) {
+        <div class="h-24 animate-pulse rounded-xl border border-grind bg-concrete"></div>
+      }
+    </div>
+  } @else if (notifications().length === 0) {
+    <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-grind bg-concrete/60 px-6 py-16 text-center">
+      <span class="flex h-12 w-12 items-center justify-center rounded-xl border border-grind bg-asphalt text-muted">
+        <app-animate-icon name="bell" [size]="22" />
+      </span>
+      <h2 class="mt-4 font-display text-lg font-extrabold uppercase tracking-tight text-chalk">
+        {{ onlyUnread() ? 'Nenhuma notificação pendente' : 'Sem alertas no momento' }}
+      </h2>
+      <p class="mt-1 max-w-sm text-xs text-muted">
+        Quando alguém comprar um produto seu, o alerta aparece aqui automaticamente.
+      </p>
+      <a
+        routerLink="/products"
+        class="mt-6 inline-flex h-10 items-center gap-2 rounded-lg border border-grind px-5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-chalk transition-colors hover:border-[#e51a14] hover:text-[#e51a14]"
+      >
+        Voltar ao catálogo
+      </a>
+    </div>
+  } @else {
+    <div class="space-y-3">
+      @for (item of notifications(); track item.id) {
+        <article
+          [class]="
+            item.isRead
+              ? 'border-grind border-l-grind bg-concrete/65 opacity-75'
+              : 'border-grind border-l-[#e51a14] bg-concrete'
+          "
+          class="flex flex-col justify-between gap-4 rounded-xl border border-l-4 p-5 sm:flex-row sm:items-center"
+        >
+          <div class="flex items-start gap-4">
+            <span
+              [class]="
+                item.isRead
+                  ? 'border-grind bg-asphalt text-muted'
+                  : 'border-[#e51a14]/50 bg-[#e51a14]/15 text-[#e51a14]'
+              "
+              class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+            >
+              <app-animate-icon name="bell" [size]="16" />
+            </span>
+
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="font-display text-sm font-extrabold uppercase text-chalk">
+                  {{ item.title }}
+                </h2>
+                @if (!item.isRead) {
+                  <span class="rounded-full bg-[#e51a14] px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#f5f2eb]">
+                    NOVA
+                  </span>
+                }
+              </div>
+              <p class="mt-1 text-sm text-muted">{{ item.message }}</p>
+              <span class="mt-2 block font-mono text-[11px] text-muted/75 tabular-nums">
+                {{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+              </span>
+            </div>
+          </div>
+
+          @if (!item.isRead) {
+            <button
+              type="button"
+              (click)="markAsRead(item.id)"
+              class="shrink-0 cursor-pointer rounded-full border border-grind px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-chalk transition-colors hover:border-[#e51a14] hover:bg-[#e51a14] hover:text-[#f5f2eb]"
+            >
+              Marcar como lida
+            </button>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>
