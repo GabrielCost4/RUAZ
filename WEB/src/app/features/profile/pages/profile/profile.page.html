@@ -1,467 +1,341 @@
 <section class="space-y-8">
-  <header class="relative overflow-hidden rounded-sm border border-grind bg-asphalt">
+  <header class="relative overflow-hidden rounded-2xl border border-grind/80 bg-[#0d0d0f] text-[#f5f2eb] shadow-lg">
+    <div class="ruaz-halftone pointer-events-none absolute inset-0 opacity-35" aria-hidden="true"></div>
+
+    <svg
+      viewBox="0 0 220 90"
+      fill="none"
+      aria-hidden="true"
+      class="pointer-events-none absolute -left-2 -top-2 w-36 text-[#e51a14] sm:w-44"
+    >
+      <path d="M0 0H185L135 28L162 24L45 64L85 36L0 78V0Z" fill="currentColor" opacity="0.9" />
+    </svg>
+
     <div
-      class="pointer-events-none absolute inset-y-0 right-0 hidden w-[44%] flex-col items-end justify-between overflow-hidden p-8 md:flex"
+      class="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] items-center justify-end overflow-hidden pr-10 md:flex lg:pr-12"
       aria-hidden="true"
     >
-      <img
-        src="ruaz-logo.png"
-        alt=""
-        class="h-10 w-auto object-contain opacity-90"
-      />
-      <div class="text-right">
-        <span class="ruaz-ghost-text block select-none font-display text-[5.5rem] font-extrabold italic leading-[0.82] tracking-tighter">
+      <div class="relative flex flex-col items-end">
+        <svg viewBox="0 0 240 240" fill="none" class="absolute -right-8 -top-10 h-52 w-52 text-[#e51a14]/20">
+          <circle cx="120" cy="120" r="102" stroke="currentColor" stroke-width="5" />
+          <ellipse cx="120" cy="120" rx="52" ry="102" stroke="currentColor" stroke-width="4" />
+          <path d="M18 120H222M32 68H208M32 172H208" stroke="currentColor" stroke-width="4" />
+        </svg>
+
+        <span class="profile-watermark relative z-10 select-none font-display text-[5.25rem] font-extrabold uppercase leading-[0.82] tracking-tighter lg:text-[6.5rem]">
           PERFIL
-        </span>
-        <span class="mt-2 inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.28em] text-muted">
-          <span class="h-2 w-2 rounded-full bg-volt"></span>
-          SESSÃO ATIVA
         </span>
       </div>
     </div>
 
-    <div
-      class="ruaz-hero-slash pointer-events-none absolute inset-y-0 left-0 hidden w-[62.5%] bg-[#f5ebda]/95 md:block"
-      aria-hidden="true"
-    ></div>
+    <div class="relative z-10 flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10 md:max-w-[65%]">
+      <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#e51a14]/60 bg-[#151518] font-display text-3xl font-extrabold uppercase tracking-tight text-[#f5f2eb]">
+        {{ userInitials() }}
+      </div>
 
-    <div class="ruaz-hero-slash relative z-10 overflow-hidden bg-gradient-to-br from-cobalt via-cobalt to-cobalt-deep px-6 py-8 sm:px-10 md:w-[62%] md:pr-24">
-      <div class="ruaz-halftone pointer-events-none absolute inset-0 opacity-45" aria-hidden="true"></div>
-
-      <div class="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center">
-        <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xs bg-volt font-display text-3xl font-extrabold uppercase tracking-tight text-ink shadow-[4px_4px_0_#1f0c06]">
-          {{ userInitials() }}
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-[#e51a14] px-3 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#f5f2eb]">
+            {{ roleLabel() }}
+          </span>
+          @if (shortUserId()) {
+            <span class="font-mono text-[11px] font-medium tracking-wider text-[#f5f2eb]/55 tabular-nums">
+              #{{ shortUserId() }}
+            </span>
+          }
         </div>
 
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded-xs bg-[#1f0c06]/85 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] text-volt">
-              {{ roleLabel() }}
-            </span>
-            @if (shortUserId()) {
-              <span class="font-mono text-[11px] font-semibold tracking-wider text-[#f5ebda]/80 tabular-nums">
-                #{{ shortUserId() }}
-              </span>
-            }
-          </div>
+        <h1 class="mt-2 truncate font-display text-3xl font-extrabold uppercase leading-[0.98] tracking-tight text-[#f5f2eb] sm:text-4xl">
+          {{ profile().name || sessionStore.userName() || 'USUÁRIO RUAZ' }}
+        </h1>
 
-          <h1 class="ruaz-poster-shadow mt-2 truncate font-display text-3xl font-extrabold italic uppercase leading-[0.95] tracking-tight text-[#f5ebda] sm:text-4xl">
-            {{ sessionStore.userName() || 'USUÁRIO RUAZ' }}
-          </h1>
+        @if (profile().bio) {
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-[#f5f2eb]/75">
+            {{ profile().bio }}
+          </p>
+        }
 
-          <div class="mt-5 flex flex-wrap items-center gap-2.5">
-            <a
-              routerLink="/products"
-              class="group inline-flex h-10 items-center gap-2 rounded-xs bg-volt px-4 font-mono text-xs font-extrabold uppercase tracking-[0.12em] text-ink shadow-[3px_3px_0_#1f0c06] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#1f0c06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5ebda]"
-            >
-              <app-animate-icon name="tag" [size]="14" />
-              Catálogo
-            </a>
-            <button
-              type="button"
-              (click)="logout()"
-              class="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-xs border border-[#f5ebda]/40 bg-[#1f0c06]/45 px-4 font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#f5ebda] transition-colors hover:border-[#f5ebda] hover:bg-[#1f0c06]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
-            >
-              <app-animate-icon name="logout" [size]="14" />
-              Sair
-            </button>
-          </div>
+        <div class="mt-5 flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            (click)="openEditModal()"
+            class="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#e51a14] px-5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.5)] transition-all hover:bg-[#f0221c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5f2eb]"
+          >
+            <app-animate-icon name="user" [size]="14" />
+            Editar perfil
+          </button>
+          <button
+            type="button"
+            (click)="logout()"
+            class="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#f5f2eb]/25 bg-transparent px-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#f5f2eb]/85 transition-colors hover:border-[#f5f2eb] hover:text-[#f5f2eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          >
+            <app-animate-icon name="logout" [size]="14" />
+            Sair
+          </button>
         </div>
       </div>
     </div>
   </header>
 
-  <div class="flex flex-wrap items-center justify-between gap-4 border-b border-grind pb-4">
-    <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Seções do perfil">
+  @if (errorMessage()) {
+    <div role="alert" class="flex items-center justify-between gap-4 rounded-xl border border-[#e51a14]/60 bg-[#e51a14]/10 px-4 py-3 text-sm text-[#e51a14]">
+      <span>{{ errorMessage() }}</span>
       <button
         type="button"
-        role="tab"
-        [attr.aria-selected]="activeTab() === 'account'"
-        (click)="setTab('account')"
-        [class]="
-          activeTab() === 'account'
-            ? 'border-volt bg-volt text-ink'
-            : 'border-grind bg-transparent text-chalk hover:border-volt/70'
-        "
-        class="cursor-pointer rounded-xs border px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
-      >
-        Dados da conta
-      </button>
-
-      <button
-        type="button"
-        role="tab"
-        [attr.aria-selected]="activeTab() === 'security'"
-        (click)="setTab('security')"
-        [class]="
-          activeTab() === 'security'
-            ? 'border-volt bg-volt text-ink'
-            : 'border-grind bg-transparent text-chalk hover:border-volt/70'
-        "
-        class="cursor-pointer rounded-xs border px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
-      >
-        Segurança
-      </button>
-
-      <button
-        type="button"
-        role="tab"
-        [attr.aria-selected]="activeTab() === 'preferences'"
-        (click)="setTab('preferences')"
-        [class]="
-          activeTab() === 'preferences'
-            ? 'border-volt bg-volt text-ink'
-            : 'border-grind bg-transparent text-chalk hover:border-volt/70'
-        "
-        class="cursor-pointer rounded-xs border px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
-      >
-        Preferências
-      </button>
-    </div>
-
-    <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-      CONTA {{ roleLabel() }}
-    </span>
-  </div>
-
-  @if (previewNotice()) {
-    <div role="status" class="flex items-center justify-between gap-4 border border-volt/60 bg-volt/10 px-4 py-3 text-sm text-chalk">
-      <span>{{ previewNotice() }}</span>
-      <button
-        type="button"
-        (click)="previewNotice.set(null)"
-        aria-label="Fechar aviso"
-        class="cursor-pointer text-muted transition-colors hover:text-chalk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
+        (click)="errorMessage.set(null)"
+        aria-label="Fechar erro"
+        class="cursor-pointer opacity-80 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
       >
         <app-animate-icon name="x" [size]="15" />
       </button>
     </div>
   }
 
-  <div class="grid gap-6 lg:grid-cols-12">
-    <div class="lg:col-span-8">
-      @if (activeTab() === 'account') {
-        <section aria-labelledby="account-heading" class="border border-grind bg-concrete p-6 sm:p-8">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-grind pb-4">
-            <div>
-              <h2 id="account-heading" class="font-display text-xl font-extrabold uppercase text-chalk">
-                Dados da conta
-              </h2>
-              <p class="mt-1 text-xs text-muted">
-                Informações usadas no seu perfil público e nos seus pedidos.
-              </p>
-            </div>
-            <span class="border border-grind bg-slab px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-              Integração API pendente
-            </span>
-          </div>
+  @if (successMessage()) {
+    <div role="status" class="flex items-center justify-between gap-4 rounded-xl border border-emerald-500/50 bg-emerald-500/10 px-4 py-3 text-sm text-chalk">
+      <span>{{ successMessage() }}</span>
+      <button
+        type="button"
+        (click)="successMessage.set(null)"
+        aria-label="Fechar aviso"
+        class="cursor-pointer text-muted transition-colors hover:text-chalk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+      >
+        <app-animate-icon name="x" [size]="15" />
+      </button>
+    </div>
+  }
 
-          <form [formGroup]="profileForm" (ngSubmit)="submitPreview('profile')" class="mt-6 grid gap-5 sm:grid-cols-2">
-            <div class="sm:col-span-2">
-              <label for="profile-name" class="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                Nome / Marca
-              </label>
-              <input
-                id="profile-name"
-                type="text"
-                formControlName="name"
-                placeholder="Seu nome ou nome da loja"
-                class="w-full border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-volt focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="profile-email" class="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                E-mail
-              </label>
-              <input
-                id="profile-email"
-                type="email"
-                formControlName="email"
-                placeholder="voce@ruaz.dev"
-                class="w-full border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-volt focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label for="profile-role" class="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                Tipo de conta
-              </label>
-              <input
-                id="profile-role"
-                type="text"
-                [value]="roleLabel()"
-                readonly
-                class="w-full cursor-not-allowed border border-grind/70 bg-slab/70 px-3.5 py-2.5 font-mono text-sm text-muted focus:outline-none"
-              />
-            </div>
-
-            <div class="sm:col-span-2">
-              <label for="profile-bio" class="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                Bio curta
-              </label>
-              <textarea
-                id="profile-bio"
-                rows="3"
-                formControlName="bio"
-                placeholder="Ex.: Colecionador de streetwear, skate de rua e drops limitados..."
-                class="w-full border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-volt focus:outline-none"
-              ></textarea>
-            </div>
-
-            <div class="flex justify-end border-t border-grind pt-5 sm:col-span-2">
-              <button
-                type="submit"
-                class="group inline-flex cursor-pointer items-center gap-2 rounded-xs bg-volt px-6 py-2.5 font-mono text-xs font-extrabold uppercase tracking-[0.12em] text-ink shadow-[3px_3px_0_#1f0c06] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:bg-volt-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
-              >
-                <app-animate-icon name="check" [size]="15" />
-                Salvar alterações
-              </button>
-            </div>
-          </form>
-        </section>
-      }
-
-      @if (activeTab() === 'security') {
-        <section aria-labelledby="security-heading" class="border border-grind bg-concrete p-6 sm:p-8">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-grind pb-4">
-            <div>
-              <h2 id="security-heading" class="font-display text-xl font-extrabold uppercase text-chalk">
-                Segurança da conta
-              </h2>
-              <p class="mt-1 text-xs text-muted">
-                Atualize sua senha seguindo os requisitos de segurança da API RUAZ.
-              </p>
-            </div>
-            <span class="flex h-9 w-9 items-center justify-center border border-grind bg-asphalt text-volt">
-              <app-animate-icon name="shield" [size]="18" />
-            </span>
-          </div>
-
-          <form [formGroup]="passwordForm" (ngSubmit)="submitPreview('password')" class="mt-6 space-y-5">
-            <div>
-              <label for="current-password" class="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                Senha atual
-              </label>
-              <input
-                id="current-password"
-                type="password"
-                formControlName="currentPassword"
-                autocomplete="current-password"
-                placeholder="••••••••"
-                class="w-full border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-volt focus:outline-none"
-              />
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label for="new-password" class="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                  Nova senha
-                </label>
-                <input
-                  id="new-password"
-                  type="password"
-                  formControlName="newPassword"
-                  autocomplete="new-password"
-                  placeholder="Mínimo 8 caracteres"
-                  class="w-full border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-volt focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label for="confirm-password" class="mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-                  Confirmar nova senha
-                </label>
-                <input
-                  id="confirm-password"
-                  type="password"
-                  formControlName="confirmPassword"
-                  autocomplete="new-password"
-                  placeholder="Repita a nova senha"
-                  class="w-full border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-volt focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div class="grid gap-2 border border-grind bg-asphalt/70 p-4 font-mono text-[11px] sm:grid-cols-2">
-              <div class="flex items-center gap-2" [class]="hasMinLength() ? 'text-volt' : 'text-muted'">
-                <span class="h-1.5 w-1.5 rounded-full" [class]="hasMinLength() ? 'bg-volt' : 'bg-grind'"></span>
-                <span>Mínimo 8 caracteres</span>
-              </div>
-              <div class="flex items-center gap-2" [class]="hasLetter() ? 'text-volt' : 'text-muted'">
-                <span class="h-1.5 w-1.5 rounded-full" [class]="hasLetter() ? 'bg-volt' : 'bg-grind'"></span>
-                <span>Pelo menos 1 letra</span>
-              </div>
-              <div class="flex items-center gap-2" [class]="hasDigit() ? 'text-volt' : 'text-muted'">
-                <span class="h-1.5 w-1.5 rounded-full" [class]="hasDigit() ? 'bg-volt' : 'bg-grind'"></span>
-                <span>Pelo menos 1 número</span>
-              </div>
-              <div class="flex items-center gap-2" [class]="hasSpecial() ? 'text-volt' : 'text-muted'">
-                <span class="h-1.5 w-1.5 rounded-full" [class]="hasSpecial() ? 'bg-volt' : 'bg-grind'"></span>
-                <span>Pelo menos 1 símbolo</span>
-              </div>
-            </div>
-
-            <div class="flex justify-end border-t border-grind pt-5">
-              <button
-                type="submit"
-                class="group inline-flex cursor-pointer items-center gap-2 rounded-xs bg-volt px-6 py-2.5 font-mono text-xs font-extrabold uppercase tracking-[0.12em] text-ink shadow-[3px_3px_0_#1f0c06] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:bg-volt-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
-              >
-                <app-animate-icon name="shield" [size]="15" />
-                Atualizar senha
-              </button>
-            </div>
-          </form>
-        </section>
-      }
-
-      @if (activeTab() === 'preferences') {
-        <section aria-labelledby="preferences-heading" class="border border-grind bg-concrete p-6 sm:p-8">
-          <div class="border-b border-grind pb-4">
-            <h2 id="preferences-heading" class="font-display text-xl font-extrabold uppercase text-chalk">
-              Aparência da loja
-            </h2>
-            <p class="mt-1 text-xs text-muted">
-              Alterne entre os temas inspirados na paleta da logo RUAZ. A escolha é aplicada na hora.
-            </p>
-          </div>
-
-          <div class="mt-6 grid gap-4 sm:grid-cols-2">
-            <button
-              type="button"
-              (click)="setTheme(true, $event)"
-              [attr.aria-pressed]="themeStore.isDark()"
-              [class]="
-                themeStore.isDark()
-                  ? 'border-volt bg-slab shadow-[4px_4px_0_var(--color-volt)]'
-                  : 'border-grind bg-asphalt hover:border-chalk/50'
-              "
-              class="flex cursor-pointer flex-col gap-4 border p-5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
-            >
-              <div class="flex w-full items-center justify-between">
-                <span class="flex h-9 w-9 items-center justify-center border border-[#3e2d26] bg-[#140e0c] text-[#f2b84b]">
-                  <app-animate-icon name="moon" [size]="17" />
-                </span>
-                <div class="flex items-center gap-1.5" aria-hidden="true">
-                  <span class="h-3.5 w-3.5 rounded-full border border-[#3e2d26] bg-[#140e0c]"></span>
-                  <span class="h-3.5 w-3.5 rounded-full bg-[#c4190e]"></span>
-                  <span class="h-3.5 w-3.5 rounded-full bg-[#f2b84b]"></span>
-                </div>
-              </div>
-              <div>
-                <p class="font-display text-base font-extrabold uppercase text-chalk">Espresso Dark</p>
-                <p class="mt-0.5 text-xs text-muted">Fundo escuro marrom-asfalto com creme e vermelho.</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              (click)="setTheme(false, $event)"
-              [attr.aria-pressed]="!themeStore.isDark()"
-              [class]="
-                !themeStore.isDark()
-                  ? 'border-volt bg-slab shadow-[4px_4px_0_var(--color-volt)]'
-                  : 'border-grind bg-asphalt hover:border-chalk/50'
-              "
-              class="flex cursor-pointer flex-col gap-4 border p-5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
-            >
-              <div class="flex w-full items-center justify-between">
-                <span class="flex h-9 w-9 items-center justify-center border border-[#d2c1a6] bg-[#f4ece0] text-[#241009]">
-                  <app-animate-icon name="sun" [size]="17" />
-                </span>
-                <div class="flex items-center gap-1.5" aria-hidden="true">
-                  <span class="h-3.5 w-3.5 rounded-full border border-[#d2c1a6] bg-[#f4ece0]"></span>
-                  <span class="h-3.5 w-3.5 rounded-full bg-[#c4190e]"></span>
-                  <span class="h-3.5 w-3.5 rounded-full bg-[#241009]"></span>
-                </div>
-              </div>
-              <div>
-                <p class="font-display text-base font-extrabold uppercase text-chalk">Vintage Cream</p>
-                <p class="mt-0.5 text-xs text-muted">Papel creme claro com tipografia espresso e vermelho.</p>
-              </div>
-            </button>
-          </div>
-        </section>
-      }
+  <section aria-labelledby="user-products-heading" class="space-y-5">
+    <div class="flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <h2 id="user-products-heading" class="font-display text-xl font-extrabold uppercase tracking-tight text-chalk">
+          Meus produtos
+        </h2>
+        <span class="rounded-full border border-grind bg-concrete px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-muted">
+          {{ productsTotalCount() }}
+        </span>
+      </div>
     </div>
 
-    <aside class="space-y-6 lg:col-span-4">
-      <section aria-labelledby="shortcuts-heading" class="border border-grind bg-concrete p-6">
-        <h2 id="shortcuts-heading" class="font-display text-base font-extrabold uppercase tracking-tight text-chalk">
-          Atalhos rápidos
-        </h2>
+    @if (productsErrorMessage()) {
+      <div role="alert" class="rounded-xl border border-[#e51a14]/60 bg-[#e51a14]/10 px-4 py-3 text-sm text-[#e51a14]">
+        {{ productsErrorMessage() }}
+      </div>
+    }
 
-        <div class="mt-4 space-y-2.5">
-          <a
-            routerLink="/orders"
-            class="group flex items-center justify-between border border-grind bg-asphalt px-4 py-3 transition-colors hover:border-volt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
-          >
-            <div class="flex items-center gap-3">
-              <span class="text-volt">
-                <app-animate-icon name="box" [size]="16" />
-              </span>
-              <div>
-                <p class="font-mono text-xs font-bold uppercase tracking-wider text-chalk group-hover:text-volt">Meus pedidos</p>
-                <p class="text-[11px] text-muted">Compras e cancelamentos</p>
-              </div>
-            </div>
-            <span class="text-muted group-hover:text-volt">
-              <app-animate-icon name="chevron-right" [size]="15" />
-            </span>
-          </a>
-
-          <a
-            routerLink="/notifications"
-            class="group flex items-center justify-between border border-grind bg-asphalt px-4 py-3 transition-colors hover:border-volt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
-          >
-            <div class="flex items-center gap-3">
-              <span class="text-volt">
-                <app-animate-icon name="bell" [size]="16" />
-              </span>
-              <div>
-                <p class="font-mono text-xs font-bold uppercase tracking-wider text-chalk group-hover:text-volt">Notificações</p>
-                <p class="text-[11px] text-muted">Alertas de vendas</p>
-              </div>
-            </div>
-            <span class="text-muted group-hover:text-volt">
-              <app-animate-icon name="chevron-right" [size]="15" />
-            </span>
-          </a>
-
-          <a
-            routerLink="/products"
-            class="group flex items-center justify-between border border-grind bg-asphalt px-4 py-3 transition-colors hover:border-volt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-volt"
-          >
-            <div class="flex items-center gap-3">
-              <span class="text-volt">
-                <app-animate-icon name="tag" [size]="16" />
-              </span>
-              <div>
-                <p class="font-mono text-xs font-bold uppercase tracking-wider text-chalk group-hover:text-volt">Catálogo</p>
-                <p class="text-[11px] text-muted">Explorar catálogo</p>
-              </div>
-            </div>
-            <span class="text-muted group-hover:text-volt">
-              <app-animate-icon name="chevron-right" [size]="15" />
-            </span>
-          </a>
-        </div>
-      </section>
-
-      <section aria-labelledby="permissions-heading" class="border border-grind bg-concrete p-6">
-        <div class="flex items-center justify-between">
-          <h2 id="permissions-heading" class="font-display text-base font-extrabold uppercase tracking-tight text-chalk">
-            Permissões
-          </h2>
-          <span class="rounded-xs bg-cobalt/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-chalk">
-            {{ sessionStore.role() || 'User' }}
-          </span>
-        </div>
-
-        <p class="mt-3 text-xs leading-relaxed text-muted">
-          {{ roleDescription() }}
+    @if (loadingProducts()) {
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        @for (slot of [1, 2, 3, 4]; track slot) {
+          <div class="animate-pulse space-y-3">
+            <div class="aspect-[4/5] w-full rounded-2xl border border-grind bg-concrete"></div>
+            <div class="h-3.5 w-3/4 rounded-md bg-concrete"></div>
+            <div class="h-3 w-1/3 rounded-md bg-concrete"></div>
+          </div>
+        }
+      </div>
+    } @else if (products().length === 0) {
+      <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-grind bg-concrete/60 px-6 py-14 text-center">
+        <span class="flex h-12 w-12 items-center justify-center rounded-xl border border-grind bg-asphalt text-muted">
+          <app-animate-icon name="tag" [size]="20" />
+        </span>
+        <h3 class="mt-4 font-display text-base font-extrabold uppercase tracking-tight text-chalk">
+          Nenhum produto cadastrado
+        </h3>
+        <p class="mt-1 max-w-sm text-xs text-muted">
+          Os produtos publicados pela sua conta aparecerão listados aqui.
         </p>
-      </section>
-    </aside>
-  </div>
+      </div>
+    } @else {
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        @for (product of products(); track product.id) {
+          <article class="group flex flex-col overflow-hidden rounded-2xl border border-grind/80 bg-concrete transition-all duration-200 hover:border-chalk/30 hover:shadow-lg">
+            <a [routerLink]="['/products', product.id]" class="relative aspect-[4/5] block overflow-hidden bg-asphalt">
+              @if (product.imageUrl) {
+                <img
+                  [src]="product.imageUrl"
+                  [alt]="product.title"
+                  loading="lazy"
+                  class="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
+                />
+              } @else {
+                <div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-slab/60 to-asphalt/90 p-6 text-center">
+                  <img src="ruaz-logo.png" alt="" aria-hidden="true" class="h-10 w-auto object-contain opacity-30" />
+                  <span class="mt-3 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+                    {{ categoryLabel(product.category) }}
+                  </span>
+                </div>
+              }
+
+              @if (product.status === statuses.Available) {
+                <span class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#0a0a0b]/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#f5f2eb] backdrop-blur-xs">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#e51a14]" aria-hidden="true"></span>
+                  {{ categoryLabel(product.category) }}
+                </span>
+              } @else {
+                <span class="absolute left-3 top-3 rounded-full bg-[#e51a14] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#f5f2eb]">
+                  ESGOTADO
+                </span>
+              }
+            </a>
+
+            <div class="flex flex-1 flex-col justify-between gap-4 p-4">
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between gap-2">
+                  <h3 class="truncate font-display text-sm font-bold uppercase tracking-tight text-chalk">
+                    {{ product.title }}
+                  </h3>
+                  <span class="shrink-0 font-mono text-sm font-bold tabular-nums text-chalk">
+                    {{ product.price | currency: 'BRL' : 'symbol' : '1.0-2' }}
+                  </span>
+                </div>
+
+                @if (product.description) {
+                  <p class="line-clamp-2 text-xs leading-relaxed text-muted">
+                    {{ product.description }}
+                  </p>
+                }
+
+                <div class="flex items-center justify-between pt-1 font-mono text-[11px] text-muted">
+                  <span class="uppercase">RZ-{{ product.id.slice(0, 4) }}</span>
+                  <span class="tabular-nums">{{ product.stock }} un.</span>
+                </div>
+              </div>
+
+              <a
+                [routerLink]="['/products', product.id]"
+                class="group/btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-grind bg-asphalt/70 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-chalk transition-colors hover:border-[#e51a14] hover:bg-[#e51a14] hover:text-[#f5f2eb]"
+              >
+                <span>Ver mais</span>
+                <app-animate-icon name="arrow-right" [size]="14" />
+              </a>
+            </div>
+          </article>
+        }
+      </div>
+
+      @if (productsTotalPages() > 1) {
+        <div class="flex items-center justify-between border-t border-grind pt-5 font-mono text-xs">
+          <span class="uppercase tracking-wider text-muted tabular-nums">
+            Página {{ productsPage() }} de {{ productsTotalPages() }}
+          </span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              [disabled]="productsPage() <= 1"
+              (click)="changeProductsPage(productsPage() - 1)"
+              class="h-9 cursor-pointer rounded-lg border border-grind px-4 uppercase tracking-wider text-chalk transition-colors hover:border-chalk/60 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              [disabled]="productsPage() >= productsTotalPages()"
+              (click)="changeProductsPage(productsPage() + 1)"
+              class="h-9 cursor-pointer rounded-lg border border-grind px-4 uppercase tracking-wider text-chalk transition-colors hover:border-chalk/60 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Próxima
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </section>
+
+  @if (editModalOpen()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      (click)="closeEditModal()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-profile-modal-title"
+    >
+      <div
+        class="w-full max-w-lg overflow-hidden rounded-2xl border border-grind bg-concrete shadow-2xl"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center justify-between border-b border-grind px-6 py-4">
+          <h2 id="edit-profile-modal-title" class="font-display text-xl font-extrabold uppercase tracking-tight text-chalk">
+            Editar perfil
+          </h2>
+
+          <button
+            type="button"
+            (click)="closeEditModal()"
+            [disabled]="savingProfile()"
+            aria-label="Fechar modal"
+            class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-grind text-muted transition-colors hover:border-chalk/50 hover:text-chalk disabled:opacity-50"
+          >
+            <app-animate-icon name="x" [size]="16" />
+          </button>
+        </div>
+
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="space-y-5 p-6">
+          @if (modalErrorMessage()) {
+            <div role="alert" class="rounded-lg border border-[#e51a14]/60 bg-[#e51a14]/10 px-4 py-3 text-xs text-[#e51a14]">
+              {{ modalErrorMessage() }}
+            </div>
+          }
+
+          <div>
+            <label for="modal-profile-name" class="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              Nome / Marca
+            </label>
+            <input
+              id="modal-profile-name"
+              type="text"
+              formControlName="name"
+              placeholder="Seu nome ou nome da loja"
+              class="w-full rounded-lg border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-[#e51a14] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="modal-profile-email" class="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              E-mail
+            </label>
+            <input
+              id="modal-profile-email"
+              type="email"
+              formControlName="email"
+              placeholder="voce@ruaz.dev"
+              class="w-full rounded-lg border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-[#e51a14] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="modal-profile-bio" class="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              Bio curta
+            </label>
+            <textarea
+              id="modal-profile-bio"
+              rows="3"
+              formControlName="bio"
+              placeholder="Ex.: Colecionador de streetwear, skate de rua e drops limitados..."
+              class="w-full rounded-lg border border-grind bg-asphalt px-3.5 py-2.5 text-sm text-chalk placeholder:text-muted/60 focus:border-[#e51a14] focus:outline-none"
+            ></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 border-t border-grind pt-5">
+            <button
+              type="button"
+              (click)="closeEditModal()"
+              [disabled]="savingProfile()"
+              class="h-10 cursor-pointer rounded-lg border border-grind px-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-chalk/50 hover:text-chalk disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="submit"
+              [disabled]="savingProfile()"
+              class="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#e51a14] px-5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.5)] transition-all hover:bg-[#f0221c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <app-animate-icon [name]="savingProfile() ? 'loader' : 'check'" [size]="15" />
+              {{ savingProfile() ? 'Salvando...' : 'Salvar alterações' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
 </section>

@@ -51,6 +51,22 @@ export class SessionStore {
     }
   }
 
+  updateUserName(userName: string): void {
+    const current = this.state();
+    const trimmed = userName.trim();
+    if (!current || !trimmed) {
+      return;
+    }
+
+    const updated: StoredSession = {
+      ...current,
+      userName: trimmed,
+    };
+
+    this.state.set(updated);
+    this.persist(updated);
+  }
+
   hasRole(allowedRoles: string[]): boolean {
     const currentRole = this.role();
     if (!currentRole || !this.isAuthenticated()) {

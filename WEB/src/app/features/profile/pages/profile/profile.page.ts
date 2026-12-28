@@ -1,42 +1,61 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { SessionStore } from '../../../../core/stores/session.store';
-import { ThemeStore } from '../../../../core/stores/theme.store';
+import { extractApiErrorMessage } from '../../../../core/utils/api-error.util';
 import { AnimateIconComponent } from '../../../../shared/components/animate-icon/animate-icon.component';
-
-type ProfileTab = 'account' | 'security' | 'preferences';
+import {
+  PRODUCTS_CATEGORY_LABELS,
+  ProductsCategory,
+} from '../../../../shared/enums/products-category.enum';
+import { StatusProduct } from '../../../../shared/enums/status-product.enum';
+import { UserProductItem } from '../../models/user-product-item.model';
+import { UserProfileResponse } from '../../models/user-profile-response.model';
+import { ProfileApiService } from '../../services/profile-api.service';
 
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, AnimateIconComponent],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, AnimateIconComponent],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.scss',
 })
-export class ProfilePage {
+export class ProfilePage implements OnInit {
   readonly sessionStore = inject(SessionStore);
-  readonly themeStore = inject(ThemeStore);
+  private readonly profileApi = inject(ProfileApiService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
 
-  readonly activeTab = signal<ProfileTab>('account');
-  readonly previewNotice = signal<string | null>(null);
+  readonly statuses = StatusProduct;
+
+  readonly profile = signal<UserProfileResponse>({
+    name: this.sessionStore.userName() ?? '',
+    email: '',
+    bio: '',
+  });
+  readonly products = signal<UserProductItem[]>([]);
+  readonly productsPage = signal(1);
+  readonly productsTotalPages = signal(1);
+  readonly productsTotalCount = signal(0);
+  readonly loadingProfile = signal(false);
+  readonly loadingProducts = signal(false);
+  readonly savingProfile = signal(false);
+  readonly editModalOpen = signal(false);
+  readonly successMessage = signal<string | null>(null);
+  readonly errorMessage = signal<string | null>(null);
+  readonly productsErrorMessage = signal<string | null>(null);
+  readonly modalErrorMessage = signal<string | null>(null);
 
   readonly profileForm = this.fb.nonNullable.group({
     name: [this.sessionStore.userName() ?? '', [Validators.required, Validators.minLength(2)]],
     email: ['', [Validators.email]],
-    bio: ['', [Validators.maxLength(240)]],
-  });
-
-  readonly passwordForm = this.fb.nonNullable.group({
-    currentPassword: ['', [Validators.required]],
-    newPassword: ['', [Validators.required, Validators.minLength(8)]],
-    confirmPassword: ['', [Validators.required]],
+    bio: ['', [Validators.maxLength(299)]],
   });
 
   readonly userInitials = computed(() => {
-    const name = (this.sessionStore.userName() ?? '').trim();
+    const name = (this.profile().name || this.sessionStore.userName() || '').trim();
     if (!name) {
       return 'RZ';
     }
@@ -65,67 +84,149 @@ export class ProfilePage {
     }
   });
 
-  readonly roleDescription = computed(() => {
-    switch (this.sessionStore.role()) {
-      case 'Admin':
-        return 'Acesso administrativo: pode publicar produtos, gerenciar pedidos e moderar itens de qualquer usuário.';
-      case 'Store':
-        return 'Conta de loja: pode publicar produtos, acompanhar notificações de venda e realizar pedidos.';
-      default:
-        return 'Conta padrão: pode explorar o catálogo, publicar itens próprios, fazer pedidos e receber notificações.';
+  ngOnInit(): void {
+    this.loadProfile();
+    this.loadMyProducts();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.editModalOpen() && !this.savingProfile()) {
+      this.closeEditModal();
     }
-  });
-
-  setTab(tab: ProfileTab): void {
-    this.activeTab.set(tab);
-    this.previewNotice.set(null);
   }
 
-  hasMinLength(): boolean {
-    return this.passwordForm.controls.newPassword.value.length >= 8;
+  openEditModal(): void {
+    const current = this.profile();
+    this.profileForm.reset({
+      name: current.name,
+      email: current.email,
+      bio: current.bio,
+    });
+    this.modalErrorMessage.set(null);
+    this.successMessage.set(null);
+    this.editModalOpen.set(true);
   }
 
-  hasLetter(): boolean {
-    return /[A-Za-z]/.test(this.passwordForm.controls.newPassword.value);
-  }
-
-  hasDigit(): boolean {
-    return /\d/.test(this.passwordForm.controls.newPassword.value);
-  }
-
-  hasSpecial(): boolean {
-    return /[^A-Za-z0-9]/.test(this.passwordForm.controls.newPassword.value);
-  }
-
-  setTheme(dark: boolean, event: MouseEvent): void {
-    if (this.themeStore.isDark() === dark) {
+  closeEditModal(): void {
+    if (this.savingProfile()) {
       return;
     }
 
-    const target = event.currentTarget as HTMLElement | null;
-    if (target) {
-      const rect = target.getBoundingClientRect();
-      this.themeStore.toggleTheme({
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2,
+    this.editModalOpen.set(false);
+    this.modalErrorMessage.set(null);
+  }
+
+  changeProductsPage(nextPage: number): void {
+    if (nextPage < 1 || nextPage > this.productsTotalPages() || nextPage === this.productsPage()) {
+      return;
+    }
+
+    this.productsPage.set(nextPage);
+    this.loadMyProducts();
+  }
+
+  private loadProfile(): void {
+    this.loadingProfile.set(true);
+    this.errorMessage.set(null);
+
+    this.profileApi
+      .getProfile()
+      .pipe(finalize(() => this.loadingProfile.set(false)))
+      .subscribe({
+        next: (loaded) => {
+          const normalized: UserProfileResponse = {
+            name: loaded.name ?? '',
+            email: loaded.email ?? '',
+            bio: loaded.bio ?? '',
+          };
+
+          this.profile.set(normalized);
+          this.profileForm.patchValue(normalized);
+
+          if (normalized.name) {
+            this.sessionStore.updateUserName(normalized.name);
+          }
+        },
+        error: (err: unknown) => {
+          this.errorMessage.set(
+            extractApiErrorMessage(err, 'Não foi possível carregar os dados do perfil.')
+          );
+        },
       });
-      return;
-    }
-
-    this.themeStore.toggleTheme({ x: event.clientX, y: event.clientY });
   }
 
-  submitPreview(section: 'profile' | 'password'): void {
-    if (section === 'profile') {
-      this.previewNotice.set(
-        'Visual pronto! A atualização dos dados da conta será conectada assim que criarmos o endpoint de perfil na API.'
-      );
+  private loadMyProducts(): void {
+    this.loadingProducts.set(true);
+    this.productsErrorMessage.set(null);
+
+    this.profileApi
+      .getMyProducts(this.productsPage(), 8)
+      .pipe(finalize(() => this.loadingProducts.set(false)))
+      .subscribe({
+        next: (result) => {
+          this.products.set(result.items ?? []);
+          this.productsTotalCount.set(result.totalCount ?? 0);
+          this.productsTotalPages.set(Math.max(1, result.totalPages ?? 1));
+        },
+        error: (err: unknown) => {
+          this.productsErrorMessage.set(
+            extractApiErrorMessage(err, 'Não foi possível carregar seus produtos.')
+          );
+        },
+      });
+  }
+
+  saveProfile(): void {
+    if (this.profileForm.invalid) {
+      this.profileForm.markAllAsTouched();
       return;
     }
 
-    this.previewNotice.set(
-      'Visual pronto! A troca de senha será conectada assim que criarmos o endpoint de segurança na API.'
-    );
+    const raw = this.profileForm.getRawValue();
+    const name = raw.name.trim();
+    const email = raw.email.trim();
+    const bio = raw.bio.trim();
+
+    this.savingProfile.set(true);
+    this.modalErrorMessage.set(null);
+    this.successMessage.set(null);
+
+    this.profileApi
+      .updateProfile({
+        name: name || null,
+        email: email || null,
+        bio: bio || null,
+      })
+      .pipe(finalize(() => this.savingProfile.set(false)))
+      .subscribe({
+        next: (response) => {
+          const updated: UserProfileResponse = {
+            name: response.newName ?? name,
+            email: response.newEmail ?? email,
+            bio: response.newBio ?? bio,
+          };
+
+          this.profile.set(updated);
+          this.profileForm.patchValue(updated);
+
+          if (updated.name) {
+            this.sessionStore.updateUserName(updated.name);
+          }
+
+          this.editModalOpen.set(false);
+          this.successMessage.set('Perfil atualizado com sucesso!');
+        },
+        error: (err: unknown) => {
+          this.modalErrorMessage.set(
+            extractApiErrorMessage(err, 'Não foi possível atualizar os dados da conta.')
+          );
+        },
+      });
+  }
+
+  categoryLabel(category: ProductsCategory): string {
+    return PRODUCTS_CATEGORY_LABELS[category] ?? 'Produto';
   }
 
   logout(): void {
