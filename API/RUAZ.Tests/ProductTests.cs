@@ -19,7 +19,7 @@ namespace RUAZ.Tests
         }
 
         [Fact]
-        public async Task Create_ValidProduct_SetsOwnerAndAvailableStatus()
+        public async Task Create_ValidProductWithSizes_SetsOwnerTotalStockAndAvailableStatus()
         {
             var ownerId = Guid.NewGuid();
             Product? saved = null;
@@ -34,23 +34,31 @@ namespace RUAZ.Tests
                 Title = "  Tênis Street  ",
                 Description = "  Edição limitada ",
                 Price = 299.90m,
-                Stock = 5,
-                Category = ProductsCategory.Streetwear
+                Category = ProductsCategory.Tenis,
+                Sizes =
+                [
+                    new ProductSizeRequest { Size = "40", Stock = 3 },
+                    new ProductSizeRequest { Size = "42", Stock = 2 }
+                ]
             }, ownerId, "https://cdn.ruaz.dev/products/tenis.png");
 
             Assert.NotNull(saved);
             Assert.Equal(ownerId, saved.OwnerId);
             Assert.Equal("Tênis Street", saved.Title);
+            Assert.Equal(5, saved.Stock);
+            Assert.Equal(2, saved.Sizes.Count);
             Assert.Equal("https://cdn.ruaz.dev/products/tenis.png", saved.ImageUrl);
             Assert.Equal("https://cdn.ruaz.dev/products/tenis.png", result.ImageUrl);
             Assert.Equal(StatusProduct.Available, saved.Status);
             Assert.Equal(StatusProduct.Available, result.Status);
+            Assert.Equal(5, result.Stock);
+            Assert.Equal(2, result.Sizes.Count);
             Assert.Equal(ownerId, result.OwnerId);
             _productRepository.Verify(r => r.AddAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
-        public async Task Create_ZeroStock_SetsExhaustedStatus()
+        public async Task Create_ZeroStockAcrossSizes_SetsExhaustedStatus()
         {
             var ownerId = Guid.NewGuid();
 
@@ -63,39 +71,46 @@ namespace RUAZ.Tests
                 Title = "Jaqueta",
                 Description = "Preta",
                 Price = 150m,
-                Stock = 0,
-                Category = ProductsCategory.Fashion
+                Category = ProductsCategory.Jaquetas,
+                Sizes = [new ProductSizeRequest { Size = "M", Stock = 0 }]
             }, ownerId);
 
             Assert.Equal(StatusProduct.Exhausted, result.Status);
+            Assert.Equal(0, result.Stock);
             Assert.Null(result.ImageUrl);
+        }
+
+        [Fact]
+        public async Task Create_InvalidSizeForCategory_ThrowsBadRequestException()
+        {
+            await Assert.ThrowsAsync<BadRequestException>(() =>
+                _sut.CreateAsync(new CreateProductRequest
+                {
+                    Title = "Camiseta Boxy",
+                    Price = 120m,
+                    Category = ProductsCategory.Camisetas,
+                    Sizes = [new ProductSizeRequest { Size = "42", Stock = 3 }]
+                }, Guid.NewGuid()));
+
+            _productRepository.Verify(r => r.AddAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [Fact]
         public async Task GetAll_NormalizesPaginationAndForwardsFilters()
         {
-            var item = new Product
-            {
-                Id = Guid.NewGuid(),
-                Title = "Short",
-                Category = ProductsCategory.Sportive,
-                OwnerId = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow
-            };
-            item.SetPrice(89.90m);
-            item.SetStock(3);
+            var item = CreateProduct(Guid.NewGuid(), Guid.NewGuid(), "Calça Cargo", ProductsCategory.Calcas, 89.90m, ("M", 3));
 
             var products = new List<Product> { item };
 
             _productRepository
-                .Setup(r => r.GetPagedAsync(1, 100, ProductsCategory.Sportive, StatusProduct.Available, null, It.IsAny<CancellationToken>()))
+                .Setup(r => r.GetPagedAsync(1, 100, ProductsCategory.Calcas, StatusProduct.Available, null, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((products, 1));
 
             var result = await _sut.GetAllAsync(new ProductFilterRequest
             {
                 Page = 0,
                 PageSize = 500,
-                Category = ProductsCategory.Sportive,
+                Category = ProductsCategory.Calcas,
                 Status = StatusProduct.Available
             });
 
@@ -103,7 +118,7 @@ namespace RUAZ.Tests
             Assert.Equal(100, result.PageSize);
             Assert.Equal(1, result.TotalCount);
             Assert.Single(result.Items);
-            Assert.Equal("Short", result.Items[0].Title);
+            Assert.Equal("Calça Cargo", result.Items[0].Title);
             Assert.Equal(89.90m, result.Items[0].Price);
             Assert.Equal(3, result.Items[0].Stock);
             Assert.Equal(StatusProduct.Available, result.Items[0].Status);
@@ -112,16 +127,7 @@ namespace RUAZ.Tests
         [Fact]
         public async Task GetAll_TrimsSearchTermAndForwardsToRepository()
         {
-            var item = new Product
-            {
-                Id = Guid.NewGuid(),
-                Title = "Hoodie Concrete",
-                Category = ProductsCategory.Streetwear,
-                OwnerId = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow
-            };
-            item.SetPrice(249.90m);
-            item.SetStock(4);
+            var item = CreateProduct(Guid.NewGuid(), Guid.NewGuid(), "Hoodie Concrete", ProductsCategory.Moletons, 249.90m, ("G", 4));
 
             _productRepository
                 .Setup(r => r.GetPagedAsync(1, 10, null, null, "Hoodie", It.IsAny<CancellationToken>()))
@@ -143,15 +149,7 @@ namespace RUAZ.Tests
         public async Task GetById_Existing_ReturnsProduct()
         {
             var id = Guid.NewGuid();
-            var product = new Product
-            {
-                Id = id,
-                Title = "Boné",
-                Category = ProductsCategory.Streetwear,
-                OwnerId = Guid.NewGuid()
-            };
-            product.SetPrice(59.90m);
-            product.SetStock(2);
+            var product = CreateProduct(id, Guid.NewGuid(), "Boné", ProductsCategory.Bones, 59.90m, ("Único", 2));
 
             _productRepository
                 .Setup(r => r.GetByIdAsNoTrackingAsync(id, It.IsAny<CancellationToken>()))
@@ -163,6 +161,8 @@ namespace RUAZ.Tests
             Assert.Equal("Boné", result.Title);
             Assert.Equal(59.90m, result.Price);
             Assert.Equal(2, result.Stock);
+            Assert.Single(result.Sizes);
+            Assert.Equal("Único", result.Sizes[0].Size);
             Assert.Equal(StatusProduct.Available, result.Status);
         }
 
@@ -178,20 +178,12 @@ namespace RUAZ.Tests
         }
 
         [Fact]
-        public async Task Update_ByOwner_UpdatesProductAndStatus()
+        public async Task Update_ByOwner_UpdatesProductSizesAndStatus()
         {
             var ownerId = Guid.NewGuid();
-            var product = new Product
-            {
-                Id = Guid.NewGuid(),
-                Title = "Antigo",
-                Description = "Desc antiga",
-                ImageUrl = "https://cdn.ruaz.dev/products/antigo.png",
-                Category = ProductsCategory.Fashion,
-                OwnerId = ownerId
-            };
-            product.SetPrice(100m);
-            product.SetStock(5);
+            var product = CreateProduct(Guid.NewGuid(), ownerId, "Antigo", ProductsCategory.Moletons, 100m, ("M", 5));
+            product.Description = "Desc antiga";
+            product.ImageUrl = "https://cdn.ruaz.dev/products/antigo.png";
 
             _productRepository
                 .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
@@ -205,9 +197,9 @@ namespace RUAZ.Tests
                 Title = "Novo Título",
                 Description = "Nova Desc",
                 Price = 120m,
-                Stock = 0,
-                Category = ProductsCategory.Sportive,
-                ImageUrl = null
+                Category = ProductsCategory.Correntes,
+                ImageUrl = null,
+                Sizes = [new ProductSizeRequest { Size = "Único", Stock = 0 }]
             }, ownerId);
 
             Assert.Equal("Novo Título", result.Title);
@@ -224,12 +216,7 @@ namespace RUAZ.Tests
         {
             var ownerId = Guid.NewGuid();
             var otherUserId = Guid.NewGuid();
-            var product = new Product
-            {
-                Id = Guid.NewGuid(),
-                Title = "Produto",
-                OwnerId = ownerId
-            };
+            var product = CreateProduct(Guid.NewGuid(), ownerId, "Produto", ProductsCategory.Camisetas, 50m, ("M", 1));
 
             _productRepository
                 .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
@@ -240,8 +227,8 @@ namespace RUAZ.Tests
                 {
                     Title = "Alterado",
                     Price = 10m,
-                    Stock = 1,
-                    Category = ProductsCategory.Fashion
+                    Category = ProductsCategory.Camisetas,
+                    Sizes = [new ProductSizeRequest { Size = "M", Stock = 1 }]
                 }, otherUserId));
 
             _productRepository.Verify(r => r.UpdateAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -260,8 +247,8 @@ namespace RUAZ.Tests
                 {
                     Title = "Produto",
                     Price = 10m,
-                    Stock = 1,
-                    Category = ProductsCategory.Fashion
+                    Category = ProductsCategory.Camisetas,
+                    Sizes = [new ProductSizeRequest { Size = "M", Stock = 1 }]
                 }, Guid.NewGuid()));
         }
 
@@ -269,12 +256,7 @@ namespace RUAZ.Tests
         public async Task Delete_ByOwner_DeletesProduct()
         {
             var ownerId = Guid.NewGuid();
-            var product = new Product
-            {
-                Id = Guid.NewGuid(),
-                Title = "Produto",
-                OwnerId = ownerId
-            };
+            var product = CreateProduct(Guid.NewGuid(), ownerId, "Produto", ProductsCategory.Camisetas, 50m, ("M", 1));
 
             _productRepository
                 .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
@@ -293,12 +275,7 @@ namespace RUAZ.Tests
         {
             var ownerId = Guid.NewGuid();
             var adminId = Guid.NewGuid();
-            var product = new Product
-            {
-                Id = Guid.NewGuid(),
-                Title = "Produto de terceiro",
-                OwnerId = ownerId
-            };
+            var product = CreateProduct(Guid.NewGuid(), ownerId, "Produto de terceiro", ProductsCategory.Camisetas, 50m, ("M", 1));
 
             _productRepository
                 .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
@@ -319,12 +296,7 @@ namespace RUAZ.Tests
         {
             var ownerId = Guid.NewGuid();
             var otherId = Guid.NewGuid();
-            var product = new Product
-            {
-                Id = Guid.NewGuid(),
-                Title = "Produto de terceiro",
-                OwnerId = ownerId
-            };
+            var product = CreateProduct(Guid.NewGuid(), ownerId, "Produto de terceiro", ProductsCategory.Camisetas, 50m, ("M", 1));
 
             _productRepository
                 .Setup(r => r.GetByIdAsync(product.Id, It.IsAny<CancellationToken>()))
@@ -356,24 +328,47 @@ namespace RUAZ.Tests
         }
 
         [Fact]
-        public void Product_SetStock_Negative_ThrowsArgumentOutOfRangeException()
+        public void Product_ReplaceSizes_NegativeStock_ThrowsArgumentOutOfRangeException()
         {
-            var product = new Product();
-            Assert.Throws<ArgumentOutOfRangeException>(() => product.SetStock(-1));
+            var product = new Product { Id = Guid.NewGuid(), Category = ProductsCategory.Camisetas };
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                product.ReplaceSizes([("M", -1)], DateTime.UtcNow));
         }
 
         [Fact]
-        public void Product_SetStock_UpdatesStatusAutomatically()
+        public void Product_ReplaceSizes_UpdatesTotalStockAndStatusAutomatically()
         {
-            var product = new Product();
+            var product = new Product { Id = Guid.NewGuid(), Category = ProductsCategory.Camisetas };
 
-            product.SetStock(3);
-            Assert.Equal(3, product.Stock);
+            product.ReplaceSizes([("P", 2), ("M", 3)], DateTime.UtcNow);
+            Assert.Equal(5, product.Stock);
             Assert.Equal(StatusProduct.Available, product.Status);
 
-            product.SetStock(0);
+            product.ReplaceSizes([("P", 0), ("M", 0)], DateTime.UtcNow);
             Assert.Equal(0, product.Stock);
             Assert.Equal(StatusProduct.Exhausted, product.Status);
+        }
+
+        private static Product CreateProduct(
+            Guid id,
+            Guid ownerId,
+            string title,
+            ProductsCategory category,
+            decimal price,
+            params (string Size, int Stock)[] sizes)
+        {
+            var now = DateTime.UtcNow;
+            var product = new Product
+            {
+                Id = id,
+                Title = title,
+                Category = category,
+                OwnerId = ownerId,
+                CreatedAt = now
+            };
+            product.SetPrice(price);
+            product.ReplaceSizes(sizes, now);
+            return product;
         }
     }
 }

@@ -15,6 +15,7 @@ namespace RUAZ.Application
             services.AddScoped<AuthService>();
             services.AddScoped<RegisterService>();
             services.AddScoped<ProductService>();
+            services.AddScoped<ProductReportService>();
             services.AddScoped<OrderService>();
             services.AddScoped<OrderDispatchProcessor>();
             services.AddScoped<NotificationService>();

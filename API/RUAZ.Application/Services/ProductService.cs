@@ -17,12 +17,30 @@ namespace RUAZ.Application.Services
             string? imageUrl = null,
             CancellationToken cancellationToken = default)
         {
-            var product = request.Adapt<CreateProductRequest, Product>();
-            product.ImageUrl = imageUrl;
-            product.OwnerId = ownerId;
-            product.CreatedAt = DateTime.UtcNow;
+            var now = DateTime.UtcNow;
+            var product = new Product
+            {
+                Id = Guid.NewGuid(),
+                Title = request.Title.Trim(),
+                Description = request.Description?.Trim() ?? string.Empty,
+                Category = request.Category,
+                ImageUrl = imageUrl,
+                OwnerId = ownerId,
+                CreatedAt = now
+            };
+
             product.SetPrice(request.Price);
-            product.SetStock(request.Stock);
+
+            try
+            {
+                product.ReplaceSizes(
+                    request.Sizes.Select(s => (s.Size, s.Stock)),
+                    now);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new BadRequestException(ex.Message);
+            }
 
             await productRepository.AddAsync(product, cancellationToken);
             return product.Adapt<ProductResponse>();
@@ -84,6 +102,7 @@ namespace RUAZ.Application.Services
                 throw new ForbiddenException("Apenas o criador do produto pode editá-lo.");
             }
 
+            var now = DateTime.UtcNow;
             product.Title = request.Title.Trim();
             product.Description = request.Description?.Trim() ?? string.Empty;
             product.Category = request.Category;
@@ -92,8 +111,19 @@ namespace RUAZ.Application.Services
                 product.ImageUrl = request.ImageUrl;
             }
             product.SetPrice(request.Price);
-            product.SetStock(request.Stock);
-            product.UpdatedAt = DateTime.UtcNow;
+
+            try
+            {
+                product.ReplaceSizes(
+                    request.Sizes.Select(s => (s.Size, s.Stock)),
+                    now);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new BadRequestException(ex.Message);
+            }
+
+            product.UpdatedAt = now;
 
             await productRepository.UpdateAsync(product, cancellationToken);
             return product.Adapt<ProductResponse>();

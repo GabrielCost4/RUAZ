@@ -23,6 +23,7 @@ namespace RUAZ.Infrastructure
 
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IProductRepository, ProductRepository>();
+            services.AddScoped<IProductReportRepository, ProductReportRepository>();
             services.AddScoped<IOrderRepository, OrderRepository>();
             services.AddScoped<IOrderDispatchRepository, OrderDispatchRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();

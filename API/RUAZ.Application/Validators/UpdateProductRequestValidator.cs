@@ -1,5 +1,6 @@
 using FluentValidation;
 using RUAZ.Application.Contracts;
+using RUAZ.Domain.Catalog;
 
 namespace RUAZ.Application.Validators
 {
@@ -17,11 +18,34 @@ namespace RUAZ.Application.Validators
             RuleFor(x => x.Price)
                 .GreaterThanOrEqualTo(0).WithMessage("O preço do produto não pode ser negativo.");
 
-            RuleFor(x => x.Stock)
-                .GreaterThanOrEqualTo(0).WithMessage("O estoque do produto não pode ser negativo.");
-
             RuleFor(x => x.Category)
                 .IsInEnum().WithMessage("A categoria do produto é inválida.");
+
+            RuleFor(x => x.Sizes)
+                .NotEmpty().WithMessage("Informe ao menos um tamanho para o produto.");
+
+            RuleForEach(x => x.Sizes).ChildRules(size =>
+            {
+                size.RuleFor(s => s.Size)
+                    .NotEmpty().WithMessage("O nome do tamanho é obrigatório.");
+
+                size.RuleFor(s => s.Stock)
+                    .GreaterThanOrEqualTo(0).WithMessage("O estoque do tamanho não pode ser negativo.");
+            });
+
+            RuleFor(x => x)
+                .Must(x => x.Sizes.All(s => ProductSizeCatalog.IsValidSize(x.Category, s.Size)))
+                .WithName("Sizes")
+                .WithMessage("Um ou mais tamanhos informados não pertencem à grade da categoria selecionada.")
+                .When(x => x.Sizes is { Count: > 0 } && Enum.IsDefined(x.Category));
+
+            RuleFor(x => x.Sizes)
+                .Must(sizes => sizes
+                    .Select(s => s.Size?.Trim() ?? string.Empty)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Count() == sizes.Count)
+                .WithMessage("Não informe tamanhos duplicados no mesmo produto.")
+                .When(x => x.Sizes is { Count: > 0 });
 
             RuleFor(x => x.ImageUrl)
                 .MaximumLength(500).WithMessage("A URL da imagem deve ter no máximo 500 caracteres.")

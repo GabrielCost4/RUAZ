@@ -34,16 +34,18 @@ namespace RUAZ.Tests
         }
 
         [Fact]
-        public async Task Create_ValidMultiItemOrder_DebitsStockInProductIdOrderAndSavesOrder()
+        public async Task Create_ValidMultiItemOrder_DebitsStockBySizeInDeterministicOrderAndSavesOrder()
         {
             var userId = Guid.NewGuid();
             var productIdA = new Guid("00000000-0000-0000-0000-000000000001");
             var productIdB = new Guid("00000000-0000-0000-0000-000000000002");
 
-            var productA = CreateProduct(productIdA, "Camiseta", 100m, 10);
-            var productB = CreateProduct(productIdB, "Tênis", 250m, 5);
+            var productA = CreateProduct(productIdA, "Camiseta", ProductsCategory.Camisetas, 100m, ("M", 10));
+            var productB = CreateProduct(productIdB, "Tênis", ProductsCategory.Tenis, 250m, ("41", 5));
+            var sizeA = productA.Sizes[0];
+            var sizeB = productB.Sizes[0];
 
-            var debitOrder = new List<Guid>();
+            var debitOrder = new List<(Guid ProductId, Guid SizeId)>();
             Order? savedOrder = null;
 
             _productRepository
@@ -51,8 +53,8 @@ namespace RUAZ.Tests
                 .ReturnsAsync([productA, productB]);
 
             _productRepository
-                .Setup(r => r.TryDecreaseStockAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                .Callback<Guid, int, CancellationToken>((id, _, _) => debitOrder.Add(id))
+                .Setup(r => r.TryDecreaseSizeStockAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .Callback<Guid, Guid, int, CancellationToken>((pid, sid, _, _) => debitOrder.Add((pid, sid)))
                 .ReturnsAsync(true);
 
             _orderRepository
@@ -64,19 +66,19 @@ namespace RUAZ.Tests
             {
                 Items =
                 [
-                    new CreateOrderItemRequest { ProductId = productIdB, Quantity = 2 },
-                    new CreateOrderItemRequest { ProductId = productIdA, Quantity = 3 }
+                    new CreateOrderItemRequest { ProductId = productIdB, ProductSizeId = sizeB.Id, Quantity = 2 },
+                    new CreateOrderItemRequest { ProductId = productIdA, ProductSizeId = sizeA.Id, Quantity = 3 }
                 ]
             }, userId);
 
-            Assert.Equal([productIdA, productIdB], debitOrder);
+            Assert.Equal([(productIdA, sizeA.Id), (productIdB, sizeB.Id)], debitOrder);
             Assert.NotNull(savedOrder);
             Assert.Equal(userId, savedOrder.UserId);
             Assert.Equal(StatusOrder.Confirmed, savedOrder.Status);
             Assert.Equal(800m, savedOrder.TotalAmount);
             Assert.Equal(2, savedOrder.Items.Count);
-            Assert.Equal(StatusOrder.Confirmed, result.Status);
-            Assert.Equal(800m, result.TotalAmount);
+            Assert.Contains(result.Items, i => i.ProductId == productIdA && i.Size == "M" && i.ProductSizeId == sizeA.Id);
+            Assert.Contains(result.Items, i => i.ProductId == productIdB && i.Size == "41" && i.ProductSizeId == sizeB.Id);
             _orderRepository.Verify(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()), Times.Once);
             _orderDispatchRepository.Verify(
                 r => r.AddAsync(
@@ -87,18 +89,19 @@ namespace RUAZ.Tests
         }
 
         [Fact]
-        public async Task Create_DuplicateProductIds_ConsolidatesQuantitiesBeforeStockDebit()
+        public async Task Create_DuplicateProductSizeIds_ConsolidatesQuantitiesBeforeStockDebit()
         {
             var userId = Guid.NewGuid();
             var productId = Guid.NewGuid();
-            var product = CreateProduct(productId, "Boné", 50m, 10);
+            var product = CreateProduct(productId, "Boné", ProductsCategory.Bones, 50m, ("Único", 10));
+            var size = product.Sizes[0];
 
             _productRepository
                 .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync([product]);
 
             _productRepository
-                .Setup(r => r.TryDecreaseStockAsync(productId, 5, It.IsAny<CancellationToken>()))
+                .Setup(r => r.TryDecreaseSizeStockAsync(productId, size.Id, 5, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(true);
 
             _orderRepository
@@ -109,31 +112,41 @@ namespace RUAZ.Tests
             {
                 Items =
                 [
-                    new CreateOrderItemRequest { ProductId = productId, Quantity = 2 },
-                    new CreateOrderItemRequest { ProductId = productId, Quantity = 3 }
+                    new CreateOrderItemRequest { ProductId = productId, ProductSizeId = size.Id, Quantity = 2 },
+                    new CreateOrderItemRequest { ProductId = productId, ProductSizeId = size.Id, Quantity = 3 }
                 ]
             }, userId);
 
             Assert.Single(result.Items);
             Assert.Equal(5, result.Items[0].Quantity);
+            Assert.Equal("Único", result.Items[0].Size);
             Assert.Equal(250m, result.TotalAmount);
             _productRepository.Verify(
-                r => r.TryDecreaseStockAsync(productId, 5, It.IsAny<CancellationToken>()),
+                r => r.TryDecreaseSizeStockAsync(productId, size.Id, 5, It.IsAny<CancellationToken>()),
                 Times.Once);
         }
 
         [Theory]
-        [InlineData(true, false, 1)]
-        [InlineData(false, true, 1)]
-        [InlineData(false, false, 0)]
-        [InlineData(false, false, -2)]
-        public async Task Create_InvalidItems_ThrowsBadRequestException(bool emptyList, bool emptyProductId, int quantity)
+        [InlineData(true, false, false, 1)]
+        [InlineData(false, true, false, 1)]
+        [InlineData(false, false, true, 1)]
+        [InlineData(false, false, false, 0)]
+        [InlineData(false, false, false, -2)]
+        public async Task Create_InvalidItems_ThrowsBadRequestException(bool emptyList, bool emptyProductId, bool emptySizeId, int quantity)
         {
             var request = new CreateOrderRequest
             {
                 Items = emptyList
                     ? []
-                    : [new CreateOrderItemRequest { ProductId = emptyProductId ? Guid.Empty : Guid.NewGuid(), Quantity = quantity }]
+                    :
+                    [
+                        new CreateOrderItemRequest
+                        {
+                            ProductId = emptyProductId ? Guid.Empty : Guid.NewGuid(),
+                            ProductSizeId = emptySizeId ? Guid.Empty : Guid.NewGuid(),
+                            Quantity = quantity
+                        }
+                    ]
             };
 
             await Assert.ThrowsAsync<BadRequestException>(() => _sut.CreateAsync(request, Guid.NewGuid()));
@@ -156,11 +169,11 @@ namespace RUAZ.Tests
 
             await Assert.ThrowsAsync<NotFoundException>(() => _sut.CreateAsync(new CreateOrderRequest
             {
-                Items = [new CreateOrderItemRequest { ProductId = missingId, Quantity = 1 }]
+                Items = [new CreateOrderItemRequest { ProductId = missingId, ProductSizeId = Guid.NewGuid(), Quantity = 1 }]
             }, Guid.NewGuid()));
 
             _productRepository.Verify(
-                r => r.TryDecreaseStockAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                r => r.TryDecreaseSizeStockAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
                 Times.Never);
             _orderRepository.Verify(
                 r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
@@ -177,26 +190,28 @@ namespace RUAZ.Tests
             var productIdA = new Guid("00000000-0000-0000-0000-000000000001");
             var productIdB = new Guid("00000000-0000-0000-0000-000000000002");
 
-            var productA = CreateProduct(productIdA, "Camiseta", 100m, 10);
-            var productB = CreateProduct(productIdB, "Tênis", 250m, 1);
+            var productA = CreateProduct(productIdA, "Camiseta", ProductsCategory.Camisetas, 100m, ("M", 10));
+            var productB = CreateProduct(productIdB, "Tênis", ProductsCategory.Tenis, 250m, ("40", 1));
+            var sizeA = productA.Sizes[0];
+            var sizeB = productB.Sizes[0];
 
             _productRepository
                 .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync([productA, productB]);
 
             _productRepository
-                .Setup(r => r.TryDecreaseStockAsync(productIdA, 1, It.IsAny<CancellationToken>()))
+                .Setup(r => r.TryDecreaseSizeStockAsync(productIdA, sizeA.Id, 1, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(true);
             _productRepository
-                .Setup(r => r.TryDecreaseStockAsync(productIdB, 2, It.IsAny<CancellationToken>()))
+                .Setup(r => r.TryDecreaseSizeStockAsync(productIdB, sizeB.Id, 2, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(false);
 
             await Assert.ThrowsAsync<ConflictException>(() => _sut.CreateAsync(new CreateOrderRequest
             {
                 Items =
                 [
-                    new CreateOrderItemRequest { ProductId = productIdA, Quantity = 1 },
-                    new CreateOrderItemRequest { ProductId = productIdB, Quantity = 2 }
+                    new CreateOrderItemRequest { ProductId = productIdA, ProductSizeId = sizeA.Id, Quantity = 1 },
+                    new CreateOrderItemRequest { ProductId = productIdB, ProductSizeId = sizeB.Id, Quantity = 2 }
                 ]
             }, Guid.NewGuid()));
 
@@ -210,10 +225,36 @@ namespace RUAZ.Tests
         }
 
         [Fact]
+        public async Task Create_OwnProduct_ThrowsForbiddenExceptionWithoutDebitingStock()
+        {
+            var ownerId = Guid.NewGuid();
+            var productId = Guid.NewGuid();
+            var product = CreateProduct(productId, "Calça Cargo", ProductsCategory.Calcas, 180m, ("M", 4));
+            product.OwnerId = ownerId;
+
+            _productRepository
+                .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync([product]);
+
+            await Assert.ThrowsAsync<ForbiddenException>(() =>
+                _sut.CreateAsync(new CreateOrderRequest
+                {
+                    Items = [new CreateOrderItemRequest { ProductId = productId, ProductSizeId = product.Sizes[0].Id, Quantity = 1 }]
+                }, ownerId));
+
+            _productRepository.Verify(
+                r => r.TryDecreaseSizeStockAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+            _orderRepository.Verify(
+                r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Fact]
         public async Task GetAll_NormalizesPaginationAndForwardsUserAndStatus()
         {
             var userId = Guid.NewGuid();
-            var order = CreateOrderWithItem(userId, Guid.NewGuid(), "Moletom", 2, 120m);
+            var order = CreateOrderWithItem(userId, Guid.NewGuid(), Guid.NewGuid(), "G", "Moletom", 2, 120m);
 
             _orderRepository
                 .Setup(r => r.GetPagedByUserAsync(userId, 1, 100, StatusOrder.Confirmed, It.IsAny<CancellationToken>()))
@@ -240,7 +281,7 @@ namespace RUAZ.Tests
         {
             var ownerId = Guid.NewGuid();
             var callerId = isOwner ? ownerId : Guid.NewGuid();
-            var order = CreateOrderWithItem(ownerId, Guid.NewGuid(), "Jaqueta", 1, 300m);
+            var order = CreateOrderWithItem(ownerId, Guid.NewGuid(), Guid.NewGuid(), "M", "Jaqueta", 1, 300m);
 
             _orderRepository
                 .Setup(r => r.GetByIdAsync(order.Id, It.IsAny<CancellationToken>()))
@@ -255,7 +296,7 @@ namespace RUAZ.Tests
         [Fact]
         public async Task GetById_OtherUser_ThrowsForbiddenException()
         {
-            var order = CreateOrderWithItem(Guid.NewGuid(), Guid.NewGuid(), "Jaqueta", 1, 300m);
+            var order = CreateOrderWithItem(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "M", "Jaqueta", 1, 300m);
 
             _orderRepository
                 .Setup(r => r.GetByIdAsync(order.Id, It.IsAny<CancellationToken>()))
@@ -281,26 +322,28 @@ namespace RUAZ.Tests
         [Theory]
         [InlineData(true, TypeActivity.User)]
         [InlineData(false, TypeActivity.Admin)]
-        public async Task Cancel_ConfirmedOrderByOwnerOrAdmin_MarksCancelledAndRestoresStock(bool isOwner, TypeActivity role)
+        public async Task Cancel_ConfirmedOrderByOwnerOrAdmin_MarksCancelledAndRestoresSizeStock(bool isOwner, TypeActivity role)
         {
             var ownerId = Guid.NewGuid();
             var callerId = isOwner ? ownerId : Guid.NewGuid();
             var productIdA = new Guid("00000000-0000-0000-0000-000000000001");
             var productIdB = new Guid("00000000-0000-0000-0000-000000000002");
+            var sizeIdA = Guid.NewGuid();
+            var sizeIdB = Guid.NewGuid();
 
             var order = new Order(ownerId, DateTime.UtcNow);
-            order.AddItem(productIdB, "Tênis", 2, 200m, DateTime.UtcNow);
-            order.AddItem(productIdA, "Camiseta", 4, 50m, DateTime.UtcNow);
+            order.AddItem(productIdB, sizeIdB, "41", "Tênis", 2, 200m, DateTime.UtcNow);
+            order.AddItem(productIdA, sizeIdA, "M", "Camiseta", 4, 50m, DateTime.UtcNow);
 
-            var restoreOrder = new List<Guid>();
+            var restoreOrder = new List<(Guid ProductId, Guid SizeId)>();
 
             _orderRepository
                 .Setup(r => r.GetByIdForUpdateAsync(order.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(order);
 
             _productRepository
-                .Setup(r => r.IncreaseStockAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                .Callback<Guid, int, CancellationToken>((id, _, _) => restoreOrder.Add(id))
+                .Setup(r => r.IncreaseSizeStockAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .Callback<Guid, Guid, int, CancellationToken>((pid, sid, _, _) => restoreOrder.Add((pid, sid)))
                 .Returns(Task.CompletedTask);
 
             _orderRepository
@@ -311,9 +354,9 @@ namespace RUAZ.Tests
 
             Assert.Equal(StatusOrder.Cancelled, result.Status);
             Assert.NotNull(result.CancelledAt);
-            Assert.Equal([productIdA, productIdB], restoreOrder);
-            _productRepository.Verify(r => r.IncreaseStockAsync(productIdA, 4, It.IsAny<CancellationToken>()), Times.Once);
-            _productRepository.Verify(r => r.IncreaseStockAsync(productIdB, 2, It.IsAny<CancellationToken>()), Times.Once);
+            Assert.Equal([(productIdA, sizeIdA), (productIdB, sizeIdB)], restoreOrder);
+            _productRepository.Verify(r => r.IncreaseSizeStockAsync(productIdA, sizeIdA, 4, It.IsAny<CancellationToken>()), Times.Once);
+            _productRepository.Verify(r => r.IncreaseSizeStockAsync(productIdB, sizeIdB, 2, It.IsAny<CancellationToken>()), Times.Once);
             _orderRepository.Verify(r => r.UpdateAsync(order, It.IsAny<CancellationToken>()), Times.Once);
         }
 
@@ -321,7 +364,7 @@ namespace RUAZ.Tests
         public async Task Cancel_AlreadyCancelledOrder_ThrowsConflictExceptionWithoutRestoringStock()
         {
             var ownerId = Guid.NewGuid();
-            var order = CreateOrderWithItem(ownerId, Guid.NewGuid(), "Boné", 2, 60m);
+            var order = CreateOrderWithItem(ownerId, Guid.NewGuid(), Guid.NewGuid(), "Único", "Boné", 2, 60m);
             order.Cancel(DateTime.UtcNow);
 
             _orderRepository
@@ -332,7 +375,7 @@ namespace RUAZ.Tests
                 _sut.CancelAsync(order.Id, ownerId, TypeActivity.User));
 
             _productRepository.Verify(
-                r => r.IncreaseStockAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                r => r.IncreaseSizeStockAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
                 Times.Never);
             _orderRepository.Verify(
                 r => r.UpdateAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
@@ -342,7 +385,7 @@ namespace RUAZ.Tests
         [Fact]
         public async Task Cancel_ByOtherNonAdminUser_ThrowsForbiddenException()
         {
-            var order = CreateOrderWithItem(Guid.NewGuid(), Guid.NewGuid(), "Boné", 2, 60m);
+            var order = CreateOrderWithItem(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Único", "Boné", 2, 60m);
 
             _orderRepository
                 .Setup(r => r.GetByIdForUpdateAsync(order.Id, It.IsAny<CancellationToken>()))
@@ -352,33 +395,46 @@ namespace RUAZ.Tests
                 _sut.CancelAsync(order.Id, Guid.NewGuid(), TypeActivity.Store));
 
             _productRepository.Verify(
-                r => r.IncreaseStockAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                r => r.IncreaseSizeStockAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
                 Times.Never);
             _orderRepository.Verify(
                 r => r.UpdateAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
                 Times.Never);
         }
 
-        private static Product CreateProduct(Guid id, string title, decimal price, int stock)
+        private static Product CreateProduct(
+            Guid id,
+            string title,
+            ProductsCategory category,
+            decimal price,
+            params (string Size, int Stock)[] sizes)
         {
+            var now = DateTime.UtcNow;
             var product = new Product
             {
                 Id = id,
                 Title = title,
-                Category = ProductsCategory.Streetwear,
+                Category = category,
                 OwnerId = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = now
             };
             product.SetPrice(price);
-            product.SetStock(stock);
+            product.ReplaceSizes(sizes, now);
             return product;
         }
 
-        private static Order CreateOrderWithItem(Guid userId, Guid productId, string title, int quantity, decimal unitPrice)
+        private static Order CreateOrderWithItem(
+            Guid userId,
+            Guid productId,
+            Guid productSizeId,
+            string size,
+            string title,
+            int quantity,
+            decimal unitPrice)
         {
             var now = DateTime.UtcNow;
             var order = new Order(userId, now);
-            order.AddItem(productId, title, quantity, unitPrice, now);
+            order.AddItem(productId, productSizeId, size, title, quantity, unitPrice, now);
             return order;
         }
     }

@@ -110,8 +110,8 @@ namespace RUAZ.Tests
                 Title = "Tênis Street",
                 Description = "Edição limitada",
                 Price = 299.90m,
-                Stock = 10,
-                Category = ProductsCategory.Streetwear
+                Category = ProductsCategory.Tenis,
+                Sizes = [new ProductSizeRequest { Size = "40", Stock = 10 }]
             });
 
             Assert.True(result.IsValid);
@@ -126,15 +126,15 @@ namespace RUAZ.Tests
                 Title = "A",
                 Description = new string('x', 1001),
                 Price = -1m,
-                Stock = -5,
-                Category = (ProductsCategory)999
+                Category = (ProductsCategory)999,
+                Sizes = []
             });
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateProductRequest.Title));
             Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateProductRequest.Description));
             Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateProductRequest.Price));
-            Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateProductRequest.Stock));
+            Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateProductRequest.Sizes));
             Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateProductRequest.Category));
         }
 
@@ -147,8 +147,8 @@ namespace RUAZ.Tests
                 Title = "Camiseta",
                 Description = "Algodão",
                 Price = 99m,
-                Stock = 5,
-                Category = ProductsCategory.Fashion,
+                Category = ProductsCategory.Camisetas,
+                Sizes = [new ProductSizeRequest { Size = "M", Stock = 5 }],
                 ImageUrl = new string('u', 501)
             });
 
@@ -164,7 +164,7 @@ namespace RUAZ.Tests
             {
                 Items =
                 [
-                    new CreateOrderItemRequest { ProductId = Guid.NewGuid(), Quantity = 2 }
+                    new CreateOrderItemRequest { ProductId = Guid.NewGuid(), ProductSizeId = Guid.NewGuid(), Quantity = 2 }
                 ]
             });
 
@@ -181,14 +181,15 @@ namespace RUAZ.Tests
 
             var invalidItemResult = validator.Validate(new CreateOrderRequest
             {
-                Items = [new CreateOrderItemRequest { ProductId = Guid.Empty, Quantity = 0 }]
+                Items = [new CreateOrderItemRequest { ProductId = Guid.Empty, ProductSizeId = Guid.Empty, Quantity = 0 }]
             });
             Assert.False(invalidItemResult.IsValid);
             Assert.Contains(invalidItemResult.Errors, e => e.PropertyName.Contains(nameof(CreateOrderItemRequest.ProductId)));
+            Assert.Contains(invalidItemResult.Errors, e => e.PropertyName.Contains(nameof(CreateOrderItemRequest.ProductSizeId)));
             Assert.Contains(invalidItemResult.Errors, e => e.PropertyName.Contains(nameof(CreateOrderItemRequest.Quantity)));
 
             var overLimitItems = Enumerable.Range(0, 51)
-                .Select(_ => new CreateOrderItemRequest { ProductId = Guid.NewGuid(), Quantity = 1 })
+                .Select(_ => new CreateOrderItemRequest { ProductId = Guid.NewGuid(), ProductSizeId = Guid.NewGuid(), Quantity = 1 })
                 .ToList();
             var overLimitResult = validator.Validate(new CreateOrderRequest { Items = overLimitItems });
             Assert.False(overLimitResult.IsValid);
@@ -232,8 +233,8 @@ namespace RUAZ.Tests
             {
                 Title = "",
                 Price = -10m,
-                Stock = -1,
-                Category = ProductsCategory.Streetwear
+                Category = ProductsCategory.Camisetas,
+                Sizes = []
             };
 
             var executingContext = new ActionExecutingContext(
@@ -257,7 +258,7 @@ namespace RUAZ.Tests
             Assert.Equal(StatusCodes.Status400BadRequest, problem.Status);
             Assert.True(problem.Errors.ContainsKey(nameof(CreateProductRequest.Title)));
             Assert.True(problem.Errors.ContainsKey(nameof(CreateProductRequest.Price)));
-            Assert.True(problem.Errors.ContainsKey(nameof(CreateProductRequest.Stock)));
+            Assert.True(problem.Errors.ContainsKey(nameof(CreateProductRequest.Sizes)));
         }
 
         [Fact]

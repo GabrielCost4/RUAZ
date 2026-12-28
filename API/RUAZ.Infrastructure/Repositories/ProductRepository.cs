@@ -13,6 +13,7 @@ namespace RUAZ.Infrastructure.Repositories
         public async Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return await _context.Products
+                .Include(p => p.Sizes)
                 .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         }
 
@@ -20,6 +21,7 @@ namespace RUAZ.Infrastructure.Repositories
         {
             return await _context.Products
                 .AsNoTracking()
+                .Include(p => p.Sizes)
                 .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         }
 
@@ -52,6 +54,7 @@ namespace RUAZ.Infrastructure.Repositories
             var totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
+                .Include(p => p.Sizes)
                 .OrderByDescending(p => p.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -86,6 +89,7 @@ namespace RUAZ.Infrastructure.Repositories
 
             return await _context.Products
                 .AsNoTracking()
+                .Include(p => p.Sizes)
                 .Where(p => idList.Contains(p.Id))
                 .ToListAsync(cancellationToken);
         }
@@ -103,6 +107,7 @@ namespace RUAZ.Infrastructure.Repositories
             var totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
+                .Include(p => p.Sizes)
                 .OrderByDescending(p => p.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -111,35 +116,59 @@ namespace RUAZ.Infrastructure.Repositories
             return (items, totalCount);
         }
 
-        public async Task<bool> TryDecreaseStockAsync(
+        public async Task<bool> TryDecreaseSizeStockAsync(
             Guid productId,
+            Guid productSizeId,
             int quantity,
             CancellationToken cancellationToken = default)
         {
             var now = DateTime.UtcNow;
-            var affectedRows = await _context.Products
-                .Where(p => p.Id == productId && p.Stock >= quantity)
+            var affectedRows = await _context.ProductSizes
+                .Where(s => s.Id == productSizeId && s.ProductId == productId && s.Stock >= quantity)
                 .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(p => p.Stock, p => p.Stock - quantity)
-                    .SetProperty(
-                        p => p.Status,
-                        p => p.Stock - quantity == 0 ? StatusProduct.Exhausted : StatusProduct.Available)
-                    .SetProperty(p => p.UpdatedAt, now),
+                    .SetProperty(s => s.Stock, s => s.Stock - quantity)
+                    .SetProperty(s => s.UpdatedAt, now),
                     cancellationToken);
 
-            return affectedRows == 1;
+            if (affectedRows != 1)
+            {
+                return false;
+            }
+
+            var hasRemainingStock = await _context.ProductSizes
+                .AsNoTracking()
+                .AnyAsync(s => s.ProductId == productId && s.Stock > 0, cancellationToken);
+
+            if (!hasRemainingStock)
+            {
+                await _context.Products
+                    .Where(p => p.Id == productId && p.Status != StatusProduct.Exhausted)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(p => p.Status, StatusProduct.Exhausted)
+                        .SetProperty(p => p.UpdatedAt, now),
+                        cancellationToken);
+            }
+
+            return true;
         }
 
-        public async Task IncreaseStockAsync(
+        public async Task IncreaseSizeStockAsync(
             Guid productId,
+            Guid productSizeId,
             int quantity,
             CancellationToken cancellationToken = default)
         {
             var now = DateTime.UtcNow;
-            await _context.Products
-                .Where(p => p.Id == productId)
+            await _context.ProductSizes
+                .Where(s => s.Id == productSizeId && s.ProductId == productId)
                 .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(p => p.Stock, p => p.Stock + quantity)
+                    .SetProperty(s => s.Stock, s => s.Stock + quantity)
+                    .SetProperty(s => s.UpdatedAt, now),
+                    cancellationToken);
+
+            await _context.Products
+                .Where(p => p.Id == productId && p.Status != StatusProduct.Available)
+                .ExecuteUpdateAsync(setters => setters
                     .SetProperty(p => p.Status, StatusProduct.Available)
                     .SetProperty(p => p.UpdatedAt, now),
                     cancellationToken);

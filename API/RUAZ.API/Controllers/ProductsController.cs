@@ -4,6 +4,8 @@ using RUAZ.API.Authorization;
 using RUAZ.API.Contracts;
 using RUAZ.Application.Contracts;
 using RUAZ.Application.Services;
+using RUAZ.Domain.Catalog;
+using RUAZ.Domain.Enums;
 
 namespace RUAZ.API.Controllers
 {
@@ -11,7 +13,8 @@ namespace RUAZ.API.Controllers
     [Route("api/[controller]")]
     [Authorize(Policy = AuthPolicies.User)]
     public class ProductsController(
-        ProductService productService
+        ProductService productService,
+        ProductReportService productReportService
     ) : SocialControllerBase
     {
         [HttpGet]
@@ -21,6 +24,17 @@ namespace RUAZ.API.Controllers
         {
             var result = await productService.GetAllAsync(filter, cancellationToken);
             return Ok(result);
+        }
+
+        [HttpGet("categories/{category}/sizes")]
+        public ActionResult<IReadOnlyList<string>> GetCategorySizes(ProductsCategory category)
+        {
+            if (!Enum.IsDefined(category))
+            {
+                return BadRequest("Categoria inválida.");
+            }
+
+            return Ok(ProductSizeCatalog.GetAllowedSizes(category));
         }
 
         [HttpGet("{id:guid}")]
@@ -55,6 +69,21 @@ namespace RUAZ.API.Controllers
         {
             await productService.DeleteAsync(id, UserId, UserRole, cancellationToken);
             return NoContent();
+        }
+
+        [HttpPost("{id:guid}/report")]
+        public async Task<ActionResult<ProductReportResponse>> Report(
+            Guid id,
+            CreateProductReportRequest request,
+            CancellationToken cancellationToken)
+        {
+            var created = await productReportService.CreateAsync(
+                id,
+                request,
+                UserId,
+                UserRole,
+                cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, created);
         }
     }
 }

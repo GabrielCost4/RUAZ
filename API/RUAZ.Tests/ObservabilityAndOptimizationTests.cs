@@ -46,7 +46,7 @@ namespace RUAZ.Tests
                 .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync([product]);
             productRepo
-                .Setup(r => r.TryDecreaseStockAsync(productId, 2, It.IsAny<CancellationToken>()))
+                .Setup(r => r.TryDecreaseSizeStockAsync(productId, product.Sizes[0].Id, 2, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(true);
 
             var service = new OrderService(
@@ -59,7 +59,7 @@ namespace RUAZ.Tests
 
             await service.CreateAsync(new CreateOrderRequest
             {
-                Items = [new CreateOrderItemRequest { ProductId = productId, Quantity = 2 }]
+                Items = [new CreateOrderItemRequest { ProductId = productId, ProductSizeId = product.Sizes[0].Id, Quantity = 2 }]
             }, Guid.NewGuid());
 
             Assert.Contains(longMeasurements, m => m.Name == "ruaz.orders.created" && m.Value == 1);
@@ -90,7 +90,7 @@ namespace RUAZ.Tests
                 .Setup(r => r.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync([product]);
             productRepo
-                .Setup(r => r.TryDecreaseStockAsync(productId, 5, It.IsAny<CancellationToken>()))
+                .Setup(r => r.TryDecreaseSizeStockAsync(productId, product.Sizes[0].Id, 5, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(false);
 
             var service = new OrderService(
@@ -103,7 +103,7 @@ namespace RUAZ.Tests
 
             await Assert.ThrowsAsync<ConflictException>(() => service.CreateAsync(new CreateOrderRequest
             {
-                Items = [new CreateOrderItemRequest { ProductId = productId, Quantity = 5 }]
+                Items = [new CreateOrderItemRequest { ProductId = productId, ProductSizeId = product.Sizes[0].Id, Quantity = 5 }]
             }, Guid.NewGuid()));
 
             Assert.Contains(longMeasurements, m => m.Name == "ruaz.orders.stock_conflicts" && m.Value == 1);
@@ -124,7 +124,7 @@ namespace RUAZ.Tests
             var userId = Guid.NewGuid();
             var now = DateTime.UtcNow;
             var order = new Order(userId, now);
-            order.AddItem(Guid.NewGuid(), "Camiseta", 1, 90m, now);
+            order.AddItem(Guid.NewGuid(), Guid.NewGuid(), "M", "Camiseta", 1, 90m, now);
 
             var orderRepo = new Mock<IOrderRepository>();
             var productRepo = new Mock<IProductRepository>();
@@ -178,7 +178,7 @@ namespace RUAZ.Tests
             var product = CreateProduct(Guid.NewGuid(), ownerId, "Calça Cargo", 210m, 4);
             var now = DateTime.UtcNow;
             var order = new Order(Guid.NewGuid(), now);
-            order.AddItem(product.Id, product.Title, 1, product.Price, now);
+            order.AddItem(product.Id, product.Sizes[0].Id, "M", product.Title, 1, product.Price, now);
 
             var completedItem = new OrderDispatchItem(order.Id, now);
             var skippedItem = new OrderDispatchItem(Guid.NewGuid(), now);
@@ -262,8 +262,8 @@ namespace RUAZ.Tests
             {
                 Title = "A",
                 Price = -5m,
-                Stock = 1,
-                Category = ProductsCategory.Streetwear
+                Category = ProductsCategory.Camisetas,
+                Sizes = []
             });
 
             var nextCalledOnInvalid = false;
@@ -280,8 +280,8 @@ namespace RUAZ.Tests
             {
                 Title = "Camiseta Oversized",
                 Price = 120m,
-                Stock = 10,
-                Category = ProductsCategory.Streetwear
+                Category = ProductsCategory.Camisetas,
+                Sizes = [new ProductSizeRequest { Size = "M", Stock = 10 }]
             });
 
             var nextCalledOnValid = false;
@@ -344,16 +344,17 @@ namespace RUAZ.Tests
 
         private static Product CreateProduct(Guid id, Guid ownerId, string title, decimal price, int stock)
         {
+            var now = DateTime.UtcNow;
             var product = new Product
             {
                 Id = id,
                 OwnerId = ownerId,
                 Title = title,
-                Category = ProductsCategory.Streetwear,
-                CreatedAt = DateTime.UtcNow
+                Category = ProductsCategory.Moletons,
+                CreatedAt = now
             };
             product.SetPrice(price);
-            product.SetStock(stock);
+            product.ReplaceSizes([("M", stock)], now);
             return product;
         }
 

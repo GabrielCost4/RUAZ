@@ -34,6 +34,11 @@ namespace RUAZ.Application.Services
                     throw new BadRequestException("Identificador do produto inválido.");
                 }
 
+                if (item.ProductSizeId == Guid.Empty)
+                {
+                    throw new BadRequestException("Selecione um tamanho válido para o produto.");
+                }
+
                 if (item.Quantity <= 0)
                 {
                     throw new BadRequestException("A quantidade de cada item deve ser maior que zero.");
@@ -41,12 +46,18 @@ namespace RUAZ.Application.Services
             }
 
             var consolidatedItems = request.Items
-                .GroupBy(i => i.ProductId)
-                .OrderBy(g => g.Key)
-                .Select(g => new { ProductId = g.Key, Quantity = g.Sum(i => i.Quantity) })
+                .GroupBy(i => new { i.ProductId, i.ProductSizeId })
+                .OrderBy(g => g.Key.ProductId)
+                .ThenBy(g => g.Key.ProductSizeId)
+                .Select(g => new
+                {
+                    g.Key.ProductId,
+                    g.Key.ProductSizeId,
+                    Quantity = g.Sum(i => i.Quantity)
+                })
                 .ToList();
 
-            var productIds = consolidatedItems.Select(i => i.ProductId).ToList();
+            var productIds = consolidatedItems.Select(i => i.ProductId).Distinct().ToList();
             var startedAt = Stopwatch.GetTimestamp();
 
             OrderResponse response;
@@ -59,27 +70,66 @@ namespace RUAZ.Application.Services
 
                     foreach (var productId in productIds)
                     {
-                        if (!productsById.ContainsKey(productId))
+                        if (!productsById.TryGetValue(productId, out var existingProduct))
                         {
                             throw new NotFoundException($"Produto {productId} não encontrado.");
+                        }
+
+                        if (existingProduct.OwnerId == userId)
+                        {
+                            throw new ForbiddenException("Você não pode comprar seu próprio produto.");
                         }
                     }
 
                     var now = DateTime.UtcNow;
                     var order = new Order(userId, now);
 
+                    if (request.ShippingAddress is not null)
+                    {
+                        try
+                        {
+                            order.SetShippingAddress(new ShippingAddress(
+                                request.ShippingAddress.ZipCode,
+                                request.ShippingAddress.Street,
+                                request.ShippingAddress.Number,
+                                request.ShippingAddress.Complement,
+                                request.ShippingAddress.Neighborhood,
+                                request.ShippingAddress.City,
+                                request.ShippingAddress.State));
+                        }
+                        catch (ArgumentException ex)
+                        {
+                            throw new BadRequestException(ex.Message);
+                        }
+                    }
+
                     foreach (var item in consolidatedItems)
                     {
                         var product = productsById[item.ProductId];
-                        var debited = await productRepository.TryDecreaseStockAsync(item.ProductId, item.Quantity, ct);
+                        var productSize = product.Sizes.FirstOrDefault(s => s.Id == item.ProductSizeId)
+                            ?? throw new NotFoundException($"Tamanho não encontrado para o produto '{product.Title}'.");
+
+                        var debited = await productRepository.TryDecreaseSizeStockAsync(
+                            item.ProductId,
+                            item.ProductSizeId,
+                            item.Quantity,
+                            ct);
 
                         if (!debited)
                         {
                             metrics?.RecordStockConflict();
-                            throw new ConflictException($"Estoque insuficiente para o produto '{product.Title}'.");
+                            throw new ConflictException(
+                                $"Estoque insuficiente para o produto '{product.Title}' no tamanho '{productSize.Size}'.");
                         }
 
-                        order.AddItem(product.Id, product.Title, item.Quantity, product.Price, now);
+                        order.AddItem(
+                            product.Id,
+                            productSize.Id,
+                            productSize.Size,
+                            product.Title,
+                            item.Quantity,
+                            product.Price,
+                            now);
                     }
 
                     await orderRepository.AddAsync(order, ct);
@@ -164,9 +214,16 @@ namespace RUAZ.Application.Services
 
                     order.Cancel(DateTime.UtcNow);
 
-                    foreach (var item in order.Items.OrderBy(i => i.ProductId))
+                    foreach (var item in order.Items.OrderBy(i => i.ProductId).ThenBy(i => i.ProductSizeId))
                     {
-                        await productRepository.IncreaseStockAsync(item.ProductId, item.Quantity, ct);
+                        if (item.ProductSizeId.HasValue)
+                        {
+                            await productRepository.IncreaseSizeStockAsync(
+                                item.ProductId,
+                                item.ProductSizeId.Value,
+                                item.Quantity,
+                                ct);
+                        }
                     }
 
                     await orderRepository.UpdateAsync(order, ct);
@@ -204,10 +261,24 @@ namespace RUAZ.Application.Services
                 CreatedAt = order.CreatedAt,
                 UpdatedAt = order.UpdatedAt,
                 CancelledAt = order.CancelledAt,
+                ShippingAddress = order.ShippingAddress is null
+                    ? null
+                    : new ShippingAddressResponse
+                    {
+                        ZipCode = order.ShippingAddress.ZipCode,
+                        Street = order.ShippingAddress.Street,
+                        Number = order.ShippingAddress.Number,
+                        Complement = order.ShippingAddress.Complement,
+                        Neighborhood = order.ShippingAddress.Neighborhood,
+                        City = order.ShippingAddress.City,
+                        State = order.ShippingAddress.State
+                    },
                 Items = order.Items.Select(item => new OrderItemResponse
                 {
                     Id = item.Id,
                     ProductId = item.ProductId,
+                    ProductSizeId = item.ProductSizeId,
+                    Size = item.Size,
                     ProductTitle = item.ProductTitle,
                     Quantity = item.Quantity,
                     UnitPrice = item.UnitPrice,

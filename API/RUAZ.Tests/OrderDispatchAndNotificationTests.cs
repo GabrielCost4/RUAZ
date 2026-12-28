@@ -49,9 +49,9 @@ namespace RUAZ.Tests
 
             var now = DateTime.UtcNow;
             var order = new Order(buyerId, now);
-            order.AddItem(productA1.Id, productA1.Title, 2, productA1.Price, now);
-            order.AddItem(productA2.Id, productA2.Title, 1, productA2.Price, now);
-            order.AddItem(productB1.Id, productB1.Title, 3, productB1.Price, now);
+            order.AddItem(productA1.Id, productA1.Sizes[0].Id, "M", productA1.Title, 2, productA1.Price, now);
+            order.AddItem(productA2.Id, productA2.Sizes[0].Id, "M", productA2.Title, 1, productA2.Price, now);
+            order.AddItem(productB1.Id, productB1.Sizes[0].Id, "M", productB1.Title, 3, productB1.Price, now);
 
             var dispatchItem = new OrderDispatchItem(order.Id, now);
             List<Notification>? savedNotifications = null;
@@ -102,7 +102,7 @@ namespace RUAZ.Tests
             var product = CreateProduct(ownerId, "Jaqueta", 200m);
             var now = DateTime.UtcNow;
             var order = new Order(Guid.NewGuid(), now);
-            order.AddItem(product.Id, product.Title, 1, product.Price, now);
+            order.AddItem(product.Id, product.Sizes[0].Id, "M", product.Title, 1, product.Price, now);
 
             var dispatchItem = new OrderDispatchItem(order.Id, now);
 
@@ -136,7 +136,7 @@ namespace RUAZ.Tests
         {
             var now = DateTime.UtcNow;
             var order = new Order(Guid.NewGuid(), now);
-            order.AddItem(Guid.NewGuid(), "Moletom", 1, 150m, now);
+            order.AddItem(Guid.NewGuid(), Guid.NewGuid(), "M", "Moletom", 1, 150m, now);
             order.Cancel(now.AddSeconds(1));
 
             var dispatchItem = new OrderDispatchItem(order.Id, now);
@@ -292,16 +292,17 @@ namespace RUAZ.Tests
 
         private static Product CreateProduct(Guid ownerId, string title, decimal price)
         {
+            var now = DateTime.UtcNow;
             var product = new Product
             {
                 Id = Guid.NewGuid(),
                 Title = title,
-                Category = ProductsCategory.Streetwear,
+                Category = ProductsCategory.Moletons,
                 OwnerId = ownerId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = now
             };
             product.SetPrice(price);
-            product.SetStock(10);
+            product.ReplaceSizes([("M", 10)], now);
             return product;
         }
     }

@@ -9,6 +9,7 @@ namespace RUAZ.Domain.Entities
         public StatusOrder Status { get; private set; }
         public decimal TotalAmount { get; private set; }
         public DateTime? CancelledAt { get; private set; }
+        public ShippingAddress? ShippingAddress { get; private set; }
         public List<OrderItem> Items { get; private set; } = [];
 
         private Order()
@@ -28,11 +29,23 @@ namespace RUAZ.Domain.Entities
             CreatedAt = createdAt;
         }
 
-        public void AddItem(Guid productId, string productTitle, int quantity, decimal unitPrice, DateTime createdAt)
+        public void AddItem(
+            Guid productId,
+            Guid productSizeId,
+            string size,
+            string productTitle,
+            int quantity,
+            decimal unitPrice,
+            DateTime createdAt)
         {
-            var item = new OrderItem(Id, productId, productTitle, quantity, unitPrice, createdAt);
+            var item = new OrderItem(Id, productId, productSizeId, size, productTitle, quantity, unitPrice, createdAt);
             Items.Add(item);
             TotalAmount += item.Subtotal;
+        }
+
+        public void SetShippingAddress(ShippingAddress address)
+        {
+            ShippingAddress = address ?? throw new ArgumentNullException(nameof(address));
         }
 
         public void Cancel(DateTime cancelledAt)

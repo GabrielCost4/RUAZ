@@ -1,10 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations.Schema;
 using RUAZ.Domain.Base;
+using RUAZ.Domain.Catalog;
 using RUAZ.Domain.Enums;
-
 
 namespace RUAZ.Domain.Entities
 {
@@ -15,9 +12,12 @@ namespace RUAZ.Domain.Entities
         public decimal Price { get; private set; }
         public string? ImageUrl { get; set; } = string.Empty;
         public Guid OwnerId { get; set; }
-        public int Stock { get; private set; }
         public ProductsCategory Category { get; set; }
         public StatusProduct Status { get; private set; }
+        public List<ProductSize> Sizes { get; private set; } = [];
+
+        [NotMapped]
+        public int Stock => Sizes.Sum(s => s.Stock);
 
         public void SetPrice(decimal price)
         {
@@ -29,15 +29,57 @@ namespace RUAZ.Domain.Entities
             Price = price;
         }
 
-        public void SetStock(int stock)
+        public void ReplaceSizes(IEnumerable<(string Size, int Stock)> sizes, DateTime timestamp)
         {
-            if (stock < 0)
+            if (Id == Guid.Empty)
             {
-                throw new ArgumentOutOfRangeException(nameof(stock), "O estoque do produto não pode ser negativo.");
+                Id = Guid.NewGuid();
             }
 
-            Stock = stock;
-            Status = Stock > 0 ? StatusProduct.Available : StatusProduct.Exhausted;
+            var incoming = sizes?.ToList()
+                ?? throw new ArgumentException("Informe ao menos um tamanho para o produto.", nameof(sizes));
+
+            if (incoming.Count == 0)
+            {
+                throw new ArgumentException("Informe ao menos um tamanho para o produto.", nameof(sizes));
+            }
+
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var existingBySize = Sizes.ToDictionary(s => s.Size, StringComparer.OrdinalIgnoreCase);
+            var nextSizes = new List<ProductSize>(incoming.Count);
+
+            foreach (var (rawSize, stock) in incoming)
+            {
+                var normalizedSize = ProductSizeCatalog.NormalizeIfValid(Category, rawSize)
+                    ?? throw new ArgumentException($"Tamanho '{rawSize}' inválido para a categoria {Category}.", nameof(sizes));
+
+                if (!seen.Add(normalizedSize))
+                {
+                    throw new ArgumentException($"O tamanho '{normalizedSize}' foi informado mais de uma vez.", nameof(sizes));
+                }
+
+                if (existingBySize.TryGetValue(normalizedSize, out var existing))
+                {
+                    existing.SetStock(stock);
+                    existing.UpdatedAt = timestamp;
+                    nextSizes.Add(existing);
+                }
+                else
+                {
+                    nextSizes.Add(new ProductSize(Id, normalizedSize, stock, timestamp));
+                }
+            }
+
+            Sizes.Clear();
+            Sizes.AddRange(nextSizes);
+            SyncStatusFromSizes();
+        }
+
+        public void SyncStatusFromSizes()
+        {
+            Status = Sizes.Any(s => s.Stock > 0)
+                ? StatusProduct.Available
+                : StatusProduct.Exhausted;
         }
     }
 }

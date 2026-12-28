@@ -11,6 +11,7 @@ namespace RUAZ.Application.Contracts
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public DateTime? CancelledAt { get; set; }
+        public ShippingAddressResponse? ShippingAddress { get; set; }
         public List<OrderItemResponse> Items { get; set; } = [];
     }
 }

@@ -23,7 +23,15 @@ namespace RUAZ.Application.Interfaces
             int page,
             int pageSize,
             CancellationToken cancellationToken = default);
-        Task<bool> TryDecreaseStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default);
-        Task IncreaseStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default);
+        Task<bool> TryDecreaseSizeStockAsync(
+            Guid productId,
+            Guid productSizeId,
+            int quantity,
+            CancellationToken cancellationToken = default);
+        Task IncreaseSizeStockAsync(
+            Guid productId,
+            Guid productSizeId,
+            int quantity,
+            CancellationToken cancellationToken = default);
     }
 }

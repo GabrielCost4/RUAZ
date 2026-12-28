@@ -7,7 +7,7 @@ namespace RUAZ.Application.Contracts
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public decimal Price { get; set; }
-        public int Stock { get; set; }
         public ProductsCategory Category { get; set; }
+        public List<ProductSizeRequest> Sizes { get; set; } = [];
     }
 }

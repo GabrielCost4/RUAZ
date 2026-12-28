@@ -2,8 +2,13 @@ namespace RUAZ.Domain.Enums
 {
     public enum ProductsCategory
     {
-        Sportive = 0,
-        Fashion = 1,
-        Streetwear = 2,
+        Camisetas = 0,
+        Moletons = 1,
+        Calcas = 2,
+        Jaquetas = 3,
+        Tenis = 4,
+        Bones = 5,
+        Correntes = 6,
+        Acessorios = 7
     }
 }
