@@ -1,0 +1,142 @@
+<section class="space-y-6">
+  <div class="flex items-center justify-between gap-4">
+    <a
+      routerLink="/products"
+      class="inline-flex h-9 items-center gap-2 rounded-full border border-grind px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-chalk/50 hover:text-chalk"
+    >
+      <app-animate-icon name="chevron-left" [size]="14" />
+      Voltar ao catálogo
+    </a>
+  </div>
+
+  @if (errorMessage()) {
+    <div role="alert" class="rounded-2xl border border-[#e51a14]/60 bg-[#e51a14]/10 p-6 text-center">
+      <p class="text-sm font-medium text-[#e51a14]">{{ errorMessage() }}</p>
+      <a
+        routerLink="/products"
+        class="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-[#e51a14] px-5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#f5f2eb] transition-colors hover:bg-[#f0221c]"
+      >
+        Ir para o catálogo
+      </a>
+    </div>
+  } @else if (loading()) {
+    <div class="grid animate-pulse gap-8 rounded-2xl border border-grind bg-concrete p-6 lg:grid-cols-12 lg:p-8">
+      <div class="aspect-[4/5] rounded-xl bg-asphalt lg:col-span-6"></div>
+      <div class="space-y-4 lg:col-span-6">
+        <div class="h-6 w-32 rounded-full bg-asphalt"></div>
+        <div class="h-10 w-3/4 rounded-lg bg-asphalt"></div>
+        <div class="h-8 w-40 rounded-lg bg-asphalt"></div>
+        <div class="h-24 w-full rounded-xl bg-asphalt"></div>
+        <div class="h-12 w-full rounded-lg bg-asphalt"></div>
+      </div>
+    </div>
+  } @else if (product(); as item) {
+    <article class="grid gap-8 rounded-2xl border border-grind/80 bg-concrete p-5 shadow-lg sm:p-8 lg:grid-cols-12">
+      <div class="lg:col-span-6">
+        <div class="relative aspect-[4/5] overflow-hidden rounded-xl border border-grind/70 bg-asphalt">
+          @if (item.imageUrl) {
+            <img
+              [src]="item.imageUrl"
+              [alt]="item.title"
+              class="h-full w-full object-cover"
+            />
+          } @else {
+            <div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-slab/60 to-asphalt p-8 text-center">
+              <img src="ruaz-logo.png" alt="" aria-hidden="true" class="h-14 w-auto object-contain opacity-30" />
+              <span class="mt-4 font-mono text-xs uppercase tracking-[0.22em] text-muted">
+                {{ categoryLabel(item.category) }}
+              </span>
+            </div>
+          }
+
+          <span class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#0a0a0b]/85 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#f5f2eb] backdrop-blur-xs">
+            <span class="h-1.5 w-1.5 rounded-full bg-[#e51a14]" aria-hidden="true"></span>
+            {{ categoryLabel(item.category) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-col justify-between gap-6 lg:col-span-6">
+        <div class="space-y-6">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              @if (item.status === statuses.Available) {
+                <span class="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-500">
+                  Disponível
+                </span>
+              } @else {
+                <span class="rounded-full border border-[#e51a14]/40 bg-[#e51a14]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#e51a14]">
+                  Esgotado
+                </span>
+              }
+
+              <span class="font-mono text-xs uppercase tracking-wider text-muted">
+                RZ-{{ item.id.slice(0, 6).toUpperCase() }}
+              </span>
+            </div>
+
+            <h1 class="mt-3 font-display text-3xl font-extrabold uppercase leading-tight tracking-tight text-chalk sm:text-4xl">
+              {{ item.title }}
+            </h1>
+
+            <p class="mt-3 font-mono text-2xl font-bold tabular-nums text-chalk sm:text-3xl">
+              {{ item.price | currency: 'BRL' : 'symbol' : '1.2-2' }}
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-grind bg-asphalt/60 p-4">
+            <h2 class="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+              Descrição
+            </h2>
+            <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-chalk/90">
+              {{ item.description || 'Nenhuma descrição informada para este produto.' }}
+            </p>
+          </div>
+
+          <dl class="grid grid-cols-3 gap-3">
+            <div class="rounded-xl border border-grind bg-asphalt/60 px-3.5 py-3">
+              <dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Estoque</dt>
+              <dd class="mt-1 font-mono text-sm font-bold tabular-nums text-chalk">{{ item.stock }} un.</dd>
+            </div>
+
+            <div class="rounded-xl border border-grind bg-asphalt/60 px-3.5 py-3">
+              <dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Categoria</dt>
+              <dd class="mt-1 truncate text-sm font-semibold text-chalk">{{ categoryLabel(item.category) }}</dd>
+            </div>
+
+            <div class="rounded-xl border border-grind bg-asphalt/60 px-3.5 py-3">
+              <dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Publicado</dt>
+              <dd class="mt-1 font-mono text-sm font-semibold tabular-nums text-chalk">
+                {{ item.createdAt | date: 'dd/MM/yyyy' }}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 border-t border-grind pt-6">
+          <button
+            type="button"
+            [disabled]="item.status !== statuses.Available"
+            (click)="buyProduct(item)"
+            class="group inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-[#e51a14] px-6 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.5)] transition-all hover:bg-[#f0221c] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+          >
+            <app-animate-icon name="bag" [size]="16" />
+            {{ item.status === statuses.Available ? 'Comprar agora' : 'Produto esgotado' }}
+          </button>
+
+          @if (canDelete(item)) {
+            <button
+              type="button"
+              [disabled]="deleting()"
+              (click)="deleteProduct(item)"
+              class="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-grind px-5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-[#e51a14] hover:text-[#e51a14] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <app-animate-icon [name]="deleting() ? 'loader' : 'x'" [size]="15" />
+              {{ deleting() ? 'Excluindo...' : 'Excluir' }}
+            </button>
+          }
+        </div>
+      </div>
+    </article>
+  }
+</section>

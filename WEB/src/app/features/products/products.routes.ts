@@ -6,4 +6,9 @@ export const PRODUCTS_ROUTES: Routes = [
     loadComponent: () =>
       import('./pages/product-catalog/product-catalog.page').then((m) => m.ProductCatalogPage),
   },
+  {
+    path: ':id',
+    loadComponent: () =>
+      import('./pages/product-detail/product-detail.page').then((m) => m.ProductDetailPage),
+  },
 ];

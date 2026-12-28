@@ -1,6 +1,6 @@
 <section class="space-y-8">
   <div
-    class="relative overflow-hidden border border-grind bg-[#0d0d0f] text-[#f5f2eb]"
+    class="relative overflow-hidden rounded-2xl border border-grind/80 bg-[#0d0d0f] text-[#f5f2eb] shadow-lg"
     (mouseenter)="pauseAutoplay()"
     (mouseleave)="resumeAutoplay()"
   >
@@ -36,7 +36,7 @@
                 <path d="M18 120H222M32 68H208M32 172H208" stroke="currentColor" stroke-width="4" />
               </svg>
 
-              <span class="hero-watermark relative z-10 select-none font-display text-[6.5rem] font-extrabold italic uppercase leading-[0.82] tracking-tighter lg:text-[8rem]">
+              <span class="hero-watermark relative z-10 select-none font-display text-[6.5rem] font-extrabold uppercase leading-[0.82] tracking-tighter lg:text-[8rem]">
                 {{ slide.watermark }}
               </span>
               <span class="relative z-10 mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.34em] text-[#f5f2eb]/55">
@@ -50,7 +50,7 @@
               {{ slide.eyebrow }}
             </span>
 
-            <h1 class="mt-3 font-display text-4xl font-extrabold italic uppercase leading-[0.94] tracking-tight text-[#f5f2eb] sm:text-5xl lg:text-[3.4rem]">
+            <h1 class="mt-3 font-display text-4xl font-extrabold uppercase leading-[0.94] tracking-tight text-[#f5f2eb] sm:text-5xl lg:text-[3.4rem]">
               <span class="block">{{ slide.titleTop }}</span>
               <span class="block text-[#e51a14]">{{ slide.titleBottom }}</span>
             </h1>
@@ -63,7 +63,7 @@
               <button
                 type="button"
                 (click)="handleHeroAction(slide.action)"
-                class="group inline-flex h-11 cursor-pointer items-center justify-center gap-2.5 rounded-xs bg-[#e51a14] px-6 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#f5f2eb] transition-colors hover:bg-[#f0221c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5f2eb]"
+                class="group inline-flex h-11 cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-[#e51a14] px-6 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#f5f2eb] shadow-[0_8px_24px_-6px_rgba(229,26,20,0.5)] transition-all hover:bg-[#f0221c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5f2eb]"
               >
                 <span>{{ slide.ctaLabel }}</span>
                 <app-animate-icon name="arrow-right" [size]="15" />
@@ -74,12 +74,12 @@
       }
     </div>
 
-    <div class="absolute bottom-14 right-4 z-30 flex items-center gap-2 rounded-xs border border-[#26262b] bg-[#0a0a0b]/85 px-2 py-1.5 backdrop-blur-sm sm:right-6">
+    <div class="absolute bottom-5 right-4 z-30 flex items-center gap-2 rounded-full border border-[#26262b] bg-[#0a0a0b]/85 px-2.5 py-1.5 backdrop-blur-sm sm:right-6">
       <button
         type="button"
         (click)="prevSlide()"
         aria-label="Banner anterior"
-        class="group flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs text-[#f5f2eb] transition-colors hover:bg-[#1a1a1e] hover:text-[#e51a14]"
+        class="group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#f5f2eb] transition-colors hover:bg-[#1a1a1e] hover:text-[#e51a14]"
       >
         <app-animate-icon name="chevron-left" [size]="16" />
       </button>
@@ -106,47 +106,10 @@
         type="button"
         (click)="nextSlide()"
         aria-label="Próximo banner"
-        class="group flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs text-[#f5f2eb] transition-colors hover:bg-[#1a1a1e] hover:text-[#e51a14]"
+        class="group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#f5f2eb] transition-colors hover:bg-[#1a1a1e] hover:text-[#e51a14]"
       >
         <app-animate-icon name="chevron-right" [size]="16" />
       </button>
-    </div>
-
-    <div class="overflow-hidden border-t border-[#26262b] bg-[#0b0b0c] py-2.5 text-[#f5f2eb]/75">
-      <div class="ruaz-marquee-track font-mono text-[11px] font-medium uppercase tracking-[0.22em]">
-        <div class="flex shrink-0 items-center gap-7 pr-7">
-          <span>FEITO PRA RUA</span>
-          <span class="opacity-35">/</span>
-          <span>DROPS LIMITADOS</span>
-          <span class="opacity-35">/</span>
-          <span>IDENTIDADE URBANA</span>
-          <span class="opacity-35">/</span>
-          <span>ORIGINAL DO ASFALTO</span>
-          <span class="opacity-35">/</span>
-          <span>FEITO PRA RUA</span>
-          <span class="opacity-35">/</span>
-          <span>DROPS LIMITADOS</span>
-          <span class="opacity-35">/</span>
-          <span>IDENTIDADE URBANA</span>
-          <span class="opacity-35">/</span>
-        </div>
-        <div class="flex shrink-0 items-center gap-7 pr-7" aria-hidden="true">
-          <span>FEITO PRA RUA</span>
-          <span class="opacity-35">/</span>
-          <span>DROPS LIMITADOS</span>
-          <span class="opacity-35">/</span>
-          <span>IDENTIDADE URBANA</span>
-          <span class="opacity-35">/</span>
-          <span>ORIGINAL DO ASFALTO</span>
-          <span class="opacity-35">/</span>
-          <span>FEITO PRA RUA</span>
-          <span class="opacity-35">/</span>
-          <span>DROPS LIMITADOS</span>
-          <span class="opacity-35">/</span>
-          <span>IDENTIDADE URBANA</span>
-          <span class="opacity-35">/</span>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -161,7 +124,7 @@
               ? 'border-chalk bg-chalk text-asphalt'
               : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
           "
-          class="h-9 cursor-pointer border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          class="h-9 cursor-pointer rounded-full border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
         >
           Todos
         </button>
@@ -173,7 +136,7 @@
               ? 'border-chalk bg-chalk text-asphalt'
               : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
           "
-          class="h-9 cursor-pointer border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          class="h-9 cursor-pointer rounded-full border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
         >
           Streetwear
         </button>
@@ -185,7 +148,7 @@
               ? 'border-chalk bg-chalk text-asphalt'
               : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
           "
-          class="h-9 cursor-pointer border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          class="h-9 cursor-pointer rounded-full border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
         >
           Fashion
         </button>
@@ -197,7 +160,7 @@
               ? 'border-chalk bg-chalk text-asphalt'
               : 'border-grind bg-transparent text-muted hover:border-chalk/50 hover:text-chalk'
           "
-          class="h-9 cursor-pointer border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          class="h-9 cursor-pointer rounded-full border px-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
         >
           Sportive
         </button>
@@ -206,7 +169,7 @@
           <button
             type="button"
             (click)="clearSearch()"
-            class="inline-flex h-9 cursor-pointer items-center gap-1.5 border border-[#e51a14]/60 bg-[#e51a14]/10 px-3 font-mono text-[11px] font-semibold text-chalk transition-colors hover:bg-[#e51a14]/20"
+            class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#e51a14]/60 bg-[#e51a14]/10 px-3.5 font-mono text-[11px] font-semibold text-chalk transition-colors hover:bg-[#e51a14]/20"
           >
             <span>"{{ searchQuery() }}"</span>
             <app-animate-icon name="x" [size]="12" />
@@ -223,7 +186,7 @@
               ? 'border-chalk/70 bg-concrete text-chalk'
               : 'border-grind bg-transparent text-muted hover:border-chalk/40 hover:text-chalk'
           "
-          class="h-9 cursor-pointer border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          class="h-9 cursor-pointer rounded-full border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
         >
           Qualquer status
         </button>
@@ -235,7 +198,7 @@
               ? 'border-chalk/70 bg-concrete text-chalk'
               : 'border-grind bg-transparent text-muted hover:border-chalk/40 hover:text-chalk'
           "
-          class="h-9 cursor-pointer border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          class="h-9 cursor-pointer rounded-full border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
         >
           Disponíveis
         </button>
@@ -247,7 +210,7 @@
               ? 'border-[#e51a14] bg-[#e51a14]/15 text-[#e51a14]'
               : 'border-grind bg-transparent text-muted hover:border-[#e51a14]/60 hover:text-chalk'
           "
-          class="h-9 cursor-pointer border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
+          class="h-9 cursor-pointer rounded-full border px-3.5 font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e51a14]"
         >
           Esgotados
         </button>
@@ -255,7 +218,7 @@
     </div>
 
     @if (errorMessage()) {
-      <div role="alert" class="border border-[#e51a14]/60 bg-[#e51a14]/10 px-4 py-3 text-sm text-[#e51a14]">
+      <div role="alert" class="rounded-xl border border-[#e51a14]/60 bg-[#e51a14]/10 px-4 py-3 text-sm text-[#e51a14]">
         {{ errorMessage() }}
       </div>
     }
@@ -264,15 +227,15 @@
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         @for (slot of [1, 2, 3, 4, 5, 6, 7, 8]; track slot) {
           <div class="animate-pulse space-y-3">
-            <div class="aspect-[4/5] w-full border border-grind bg-concrete"></div>
-            <div class="h-3.5 w-3/4 bg-concrete"></div>
-            <div class="h-3 w-1/3 bg-concrete"></div>
+            <div class="aspect-[4/5] w-full rounded-xl border border-grind bg-concrete"></div>
+            <div class="h-3.5 w-3/4 rounded-md bg-concrete"></div>
+            <div class="h-3 w-1/3 rounded-md bg-concrete"></div>
           </div>
         }
       </div>
     } @else if (products().length === 0) {
-      <div class="flex flex-col items-center justify-center border border-dashed border-grind bg-concrete/60 px-6 py-16 text-center">
-        <span class="flex h-12 w-12 items-center justify-center border border-grind bg-asphalt text-muted">
+      <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-grind bg-concrete/60 px-6 py-16 text-center">
+        <span class="flex h-12 w-12 items-center justify-center rounded-xl border border-grind bg-asphalt text-muted">
           <app-animate-icon name="tag" [size]="20" />
         </span>
         <h2 class="mt-4 font-display text-lg font-bold uppercase text-chalk">Nenhum drop encontrado</h2>
@@ -281,33 +244,35 @@
         </p>
       </div>
     } @else {
-      <div class="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         @for (product of products(); track product.id) {
-          <article class="group flex flex-col">
-            <div class="relative aspect-[4/5] overflow-hidden border border-grind/70 bg-concrete">
-              @if (product.imageUrl) {
-                <img
-                  [src]="product.imageUrl"
-                  [alt]="product.title"
-                  loading="lazy"
-                  class="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
-                />
-              } @else {
-                <div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-slab/60 to-asphalt/90 p-6 text-center">
-                  <img src="ruaz-logo.png" alt="" aria-hidden="true" class="h-10 w-auto object-contain opacity-30" />
-                  <span class="mt-3 font-mono text-[10px] uppercase tracking-[0.26em] text-muted">
-                    {{ categoryLabel(product.category) }}
-                  </span>
-                </div>
-              }
+          <article class="group flex flex-col overflow-hidden rounded-2xl border border-grind/80 bg-concrete transition-all duration-200 hover:border-chalk/30 hover:shadow-lg">
+            <div class="relative aspect-[4/5] overflow-hidden bg-asphalt">
+              <a [routerLink]="['/products', product.id]" class="block h-full w-full">
+                @if (product.imageUrl) {
+                  <img
+                    [src]="product.imageUrl"
+                    [alt]="product.title"
+                    loading="lazy"
+                    class="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
+                  />
+                } @else {
+                  <div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-slab/60 to-asphalt/90 p-6 text-center">
+                    <img src="ruaz-logo.png" alt="" aria-hidden="true" class="h-10 w-auto object-contain opacity-30" />
+                    <span class="mt-3 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+                      {{ categoryLabel(product.category) }}
+                    </span>
+                  </div>
+                }
+              </a>
 
               @if (product.status === statuses.Available) {
-                <span class="absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 bg-[#0a0a0b]/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#f5f2eb] backdrop-blur-xs">
+                <span class="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#0a0a0b]/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#f5f2eb] backdrop-blur-xs">
                   <span class="h-1.5 w-1.5 rounded-full bg-[#e51a14]" aria-hidden="true"></span>
                   {{ categoryLabel(product.category) }}
                 </span>
               } @else {
-                <span class="absolute left-2.5 top-2.5 bg-[#e51a14] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#f5f2eb]">
+                <span class="pointer-events-none absolute left-3 top-3 rounded-full bg-[#e51a14] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#f5f2eb]">
                   ESGOTADO
                 </span>
               }
@@ -318,38 +283,46 @@
                   (click)="deleteProduct(product.id)"
                   [attr.aria-label]="'Remover ' + product.title"
                   title="Remover produto"
-                  class="absolute right-2.5 top-2.5 flex h-8 w-8 cursor-pointer items-center justify-center bg-[#0a0a0b]/85 text-[#f5f2eb]/80 opacity-0 backdrop-blur-xs transition-all hover:bg-[#e51a14] hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
+                  class="absolute right-3 top-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#0a0a0b]/85 text-[#f5f2eb]/80 opacity-0 backdrop-blur-xs transition-all hover:bg-[#e51a14] hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
                 >
                   <app-animate-icon name="x" [size]="14" />
                 </button>
               }
+            </div>
 
-              <div class="absolute inset-x-0 bottom-0 translate-y-full transition-transform duration-200 group-focus-within:translate-y-0 group-hover:translate-y-0">
+            <div class="flex flex-1 flex-col justify-between gap-4 p-4">
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between gap-2">
+                  <h2 class="truncate font-display text-sm font-bold uppercase tracking-tight text-chalk">
+                    {{ product.title }}
+                  </h2>
+                  <span class="shrink-0 font-mono text-sm font-bold tabular-nums text-chalk">
+                    {{ product.price | currency: 'BRL' : 'symbol' : '1.0-2' }}
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-between font-mono text-[11px] text-muted">
+                  <span class="uppercase">RZ-{{ product.id.slice(0, 4) }}</span>
+                  <span class="tabular-nums">{{ product.stock }} un.</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <a
+                  [routerLink]="['/products', product.id]"
+                  class="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-grind bg-asphalt/70 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-chalk transition-colors hover:border-chalk/50"
+                >
+                  Ver mais
+                </a>
+
                 <button
                   type="button"
                   [disabled]="product.status !== statuses.Available"
                   (click)="buyProduct(product)"
-                  class="flex h-10 w-full cursor-pointer items-center justify-center gap-2 bg-[#0a0a0b]/92 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#f5f2eb] backdrop-blur-sm transition-colors hover:bg-[#e51a14] disabled:cursor-not-allowed disabled:bg-[#0a0a0b]/80 disabled:text-muted"
+                  class="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#e51a14] font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#f5f2eb] transition-colors hover:bg-[#f0221c] disabled:cursor-not-allowed disabled:bg-slab disabled:text-muted"
                 >
-                  <app-animate-icon name="bag" [size]="14" />
-                  {{ product.status === statuses.Available ? 'Comprar agora' : 'Esgotado' }}
+                  {{ product.status === statuses.Available ? 'Comprar' : 'Esgotado' }}
                 </button>
-              </div>
-            </div>
-
-            <div class="mt-3 space-y-1">
-              <div class="flex items-baseline justify-between gap-2">
-                <h2 class="truncate font-mono text-xs font-bold uppercase tracking-[0.06em] text-chalk">
-                  {{ product.title }}
-                </h2>
-                <span class="shrink-0 font-mono text-xs font-semibold tabular-nums text-chalk/85">
-                  {{ product.price | currency: 'BRL' : 'symbol' : '1.0-2' }}
-                </span>
-              </div>
-
-              <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-muted">
-                <span>RZ-{{ product.id.slice(0, 4) }}</span>
-                <span class="tabular-nums">{{ product.stock }} UN.</span>
               </div>
             </div>
           </article>
@@ -366,7 +339,7 @@
               type="button"
               [disabled]="page() <= 1"
               (click)="changePage(page() - 1)"
-              class="h-9 cursor-pointer border border-grind px-4 uppercase tracking-wider text-chalk transition-colors hover:border-chalk/60 disabled:cursor-not-allowed disabled:opacity-40"
+              class="h-9 cursor-pointer rounded-lg border border-grind px-4 uppercase tracking-wider text-chalk transition-colors hover:border-chalk/60 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Anterior
             </button>
@@ -374,7 +347,7 @@
               type="button"
               [disabled]="page() >= totalPages()"
               (click)="changePage(page() + 1)"
-              class="h-9 cursor-pointer border border-grind px-4 uppercase tracking-wider text-chalk transition-colors hover:border-chalk/60 disabled:cursor-not-allowed disabled:opacity-40"
+              class="h-9 cursor-pointer rounded-lg border border-grind px-4 uppercase tracking-wider text-chalk transition-colors hover:border-chalk/60 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Próxima
             </button>

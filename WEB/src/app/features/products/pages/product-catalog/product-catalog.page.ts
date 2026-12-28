@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { distinctUntilChanged, finalize, map } from 'rxjs';
 import { SessionStore } from '../../../../core/stores/session.store';
 import { extractApiErrorMessage } from '../../../../core/utils/api-error.util';
@@ -38,7 +38,7 @@ interface HeroSlide {
 @Component({
   selector: 'app-product-catalog-page',
   standalone: true,
-  imports: [CurrencyPipe, AnimateIconComponent],
+  imports: [CurrencyPipe, RouterLink, AnimateIconComponent],
   templateUrl: './product-catalog.page.html',
   styleUrl: './product-catalog.page.scss',
 })
@@ -55,39 +55,39 @@ export class ProductCatalogPage implements OnInit {
 
   readonly heroSlides: ReadonlyArray<HeroSlide> = [
     {
-      id: 'worldwide',
-      eyebrow: 'RUAZ WORLDWIDE // COLEÇÃO 26',
-      titleTop: 'FEITO PRA',
-      titleBottom: 'RUA.',
-      description: 'Peças urbanas de modelagem pesada, acabamento limpo e identidade original do asfalto.',
+      id: 'catalog',
+      eyebrow: 'Catálogo',
+      titleTop: 'Novidades',
+      titleBottom: 'na vitrine',
+      description: 'Confira as peças mais recentes disponíveis na loja.',
       ctaLabel: 'Explorar catálogo',
       action: 'catalog',
       watermark: 'RUAZ',
-      code: '01 // WORLDWIDE',
+      code: '01 / 03',
       bgClass: 'bg-gradient-to-br from-[#0a0a0b] via-[#131317] to-[#1d0b0a]',
     },
     {
       id: 'streetwear',
-      eyebrow: 'LINHA STREETWEAR // CORTE PESADO',
-      titleTop: 'ESSÊNCIA',
-      titleBottom: 'URBANA.',
-      description: 'Moletons encorpados, camisetas boxy e peças chave para quem vive a cultura de rua.',
+      eyebrow: 'Categoria',
+      titleTop: 'Linha',
+      titleBottom: 'Streetwear',
+      description: 'Camisetas, moletons e calças reunidos em um só filtro.',
       ctaLabel: 'Ver Streetwear',
       action: 'streetwear',
       watermark: 'STREET',
-      code: '02 // STREETWEAR',
+      code: '02 / 03',
       bgClass: 'bg-gradient-to-br from-[#160909] via-[#0d0d10] to-[#0a0a0b]',
     },
     {
       id: 'available',
-      eyebrow: 'PRONTA ENTREGA // ESTOQUE REAL',
-      titleTop: 'NA PISTA',
-      titleBottom: 'AGORA.',
-      description: 'Filtre rapidamente apenas as peças com estoque ativo e garanta antes de esgotar.',
-      ctaLabel: 'Filtrar disponíveis',
+      eyebrow: 'Estoque',
+      titleTop: 'Pronta',
+      titleBottom: 'entrega',
+      description: 'Filtre apenas os itens com unidades disponíveis agora.',
+      ctaLabel: 'Ver disponíveis',
       action: 'available',
-      watermark: 'SKATE',
-      code: '03 // DISPONÍVEIS',
+      watermark: 'LOJA',
+      code: '03 / 03',
       bgClass: 'bg-gradient-to-br from-[#0b0b0d] via-[#140d0e] to-[#210908]',
     },
   ];
