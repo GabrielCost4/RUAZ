@@ -32,8 +32,12 @@
   transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ruaz-pay-btn:hover:not(:disabled) .ruaz-pay-left,
-.ruaz-pay-btn.is-processing .ruaz-pay-left { width: 96px; }
+.ruaz-pay-btn:is(:hover:not(:disabled), .is-processing) {
+  .ruaz-pay-left { width: 96px; }
+  .ruaz-pay-card { animation: ruaz-slide-card 1.15s cubic-bezier(0.65, 0, 0.35, 1) both; }
+  .ruaz-pay-post { animation: ruaz-slide-post 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .ruaz-pay-dollar { animation: ruaz-fade-in 0.35s ease 0.72s both; }
+}
 
 .ruaz-pay-right {
   display: inline-flex;
@@ -80,12 +84,6 @@
 .ruaz-pay-dollar { font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: #34d399; opacity: 0; }
 .ruaz-pay-keypad { width: 26px; height: 8px; border-radius: 2px; background: repeating-linear-gradient(90deg, #52525b 0 4px, transparent 4px 7px); }
 
-.ruaz-pay-btn:hover:not(:disabled) .ruaz-pay-card,
-.ruaz-pay-btn.is-processing .ruaz-pay-card { animation: ruaz-slide-card 1.15s cubic-bezier(0.65, 0, 0.35, 1) both; }
-.ruaz-pay-btn:hover:not(:disabled) .ruaz-pay-post,
-.ruaz-pay-btn.is-processing .ruaz-pay-post { animation: ruaz-slide-post 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.ruaz-pay-btn:hover:not(:disabled) .ruaz-pay-dollar,
-.ruaz-pay-btn.is-processing .ruaz-pay-dollar { animation: ruaz-fade-in 0.35s ease 0.72s both; }
 
 .ruaz-pay-stage {
   position: relative;
